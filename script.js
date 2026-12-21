@@ -30,12 +30,18 @@ let temperature = 20;
 let heating = false;
 let gameRunning = false;
 let animationFrame = 0;
+
 let particles = [];
 let floatingTexts = [];
 let keys = {};
 
 let gems = [];
 let collectedGems = 0;
+
+let windForce = 0;
+let windDirection = 1;
+let windStrength = "Calm";
+let windActive = false;
 
 const MIN_TEMP = 70;
 const MAX_TEMP = 80;
@@ -99,7 +105,7 @@ function addPoints(points, x, y, message) {
   updateHUD();
 }
 
-// ---------------- GARDEN BACKGROUND ----------------
+// ---------------- BACKGROUND ----------------
 
 function drawCloud(x, y) {
   ctx.fillStyle = "rgba(255,255,255,0.75)";
@@ -256,14 +262,25 @@ function resetGems() {
   collectedGems = 0;
 }
 
+function getGemPosition(gem, index) {
+  const sway = Math.sin(animationFrame * 0.04 + index) * 5;
+  const windSway = windForce * 3;
+
+  return {
+    x: gem.x + sway + windSway,
+    y: gem.y + Math.sin(animationFrame * 0.08 + index) * 3
+  };
+}
+
 function drawGems() {
   gems.forEach((gem, index) => {
     if (gem.collected) return;
 
-    const pulse = Math.sin(animationFrame * 0.08 + index) * 3;
+    const position = getGemPosition(gem, index);
 
     ctx.save();
-    ctx.translate(gem.x, gem.y + pulse);
+    ctx.translate(position.x, position.y);
+
     ctx.shadowBlur = 15;
     ctx.shadowColor = "#7affb3";
 
@@ -287,18 +304,20 @@ function drawGems() {
 }
 
 function checkGemCollection() {
-  gems.forEach(gem => {
+  gems.forEach((gem, index) => {
     if (gem.collected) return;
 
-    const dx = player.x - gem.x;
-    const dy = player.y - gem.y;
+    const position = getGemPosition(gem, index);
+
+    const dx = player.x - position.x;
+    const dy = player.y - position.y;
 
     if (Math.sqrt(dx * dx + dy * dy) < 27) {
       gem.collected = true;
       collectedGems++;
 
-      addPoints(100, gem.x, gem.y, "+100 JADE!");
-      createParticles(gem.x, gem.y, 15, "#7affb3");
+      addPoints(100, position.x, position.y, "+100 JADE!");
+      createParticles(position.x, position.y, 15, "#7affb3");
 
       gameMessage.textContent = "Great! You collected a Jade Gem!";
     }
@@ -315,25 +334,31 @@ function drawPlayer() {
     ? Math.sin(animationFrame * 0.2) * 4
     : Math.sin(animationFrame * 0.05) * 2;
 
+  // Shadow
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath();
   ctx.ellipse(0, 22, 22, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Legs
   ctx.fillStyle = "#344d38";
   ctx.fillRect(-10, 8 + walk, 8, 14);
   ctx.fillRect(3, 8 - walk, 8, 14);
 
+  // Shoes
   ctx.fillStyle = "#563b29";
   ctx.fillRect(-13, 19 + walk, 12, 6);
   ctx.fillRect(2, 19 - walk, 12, 6);
 
+  // Body
   ctx.fillStyle = "#258a54";
   ctx.fillRect(-13, -13, 26, 25);
 
+  // Backpack
   ctx.fillStyle = "#a66a36";
   ctx.fillRect(-18, -11, 7, 20);
 
+  // Arms
   ctx.strokeStyle = "#eab58b";
   ctx.lineWidth = 6;
   ctx.beginPath();
@@ -343,20 +368,24 @@ function drawPlayer() {
   ctx.lineTo(19, 4 - walk);
   ctx.stroke();
 
+  // Head
   ctx.fillStyle = "#eab58b";
   ctx.beginPath();
   ctx.arc(0, -23, 12, 0, Math.PI * 2);
   ctx.fill();
 
+  // Hair
   ctx.fillStyle = "#493024";
   ctx.beginPath();
   ctx.arc(0, -27, 12, Math.PI, Math.PI * 2);
   ctx.fill();
 
+  // Hat
   ctx.fillStyle = "#b98a3f";
   ctx.fillRect(-14, -35, 28, 5);
   ctx.fillRect(-8, -43, 16, 9);
 
+  // Eyes
   ctx.fillStyle = "#27231e";
   ctx.fillRect(-5, -24, 2, 3);
   ctx.fillRect(4, -24, 2, 3);
@@ -364,7 +393,66 @@ function drawPlayer() {
   ctx.restore();
 }
 
-// ---------------- CIRCUIT LATCHES ----------------
+// ---------------- WIND SYSTEM ----------------
+
+function updateWind() {
+  // Wind cycle repeats every 600 animation frames.
+  const cycle = animationFrame % 600;
+
+  if (cycle >= 100 && cycle < 300) {
+    windActive = true;
+    windDirection = 1;
+    windForce = 0.9 + Math.sin(animationFrame * 0.04) * 0.45;
+    windStrength = "Strong →";
+  } else if (cycle >= 400 && cycle < 520) {
+    windActive = true;
+    windDirection = -1;
+    windForce = -(0.9 + Math.sin(animationFrame * 0.04) * 0.45);
+    windStrength = "Strong ←";
+  } else {
+    windActive = false;
+    windForce = 0;
+    windStrength = "Calm";
+  }
+}
+
+function drawWind() {
+  if (!windActive) return;
+
+  ctx.save();
+
+  ctx.strokeStyle = "rgba(225,255,245,0.65)";
+  ctx.lineWidth = 2;
+
+  for (let i = 0; i < 12; i++) {
+    const x = (animationFrame * windDirection * 3 + i * 95) % 1000;
+    const adjustedX = windDirection > 0
+      ? x
+      : 900 - x;
+
+    const y = 100 + ((i * 37) % 350);
+
+    ctx.beginPath();
+    ctx.moveTo(adjustedX, y);
+    ctx.lineTo(adjustedX + windDirection * 35, y - 4);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawWindInformation() {
+  ctx.fillStyle = "rgba(0,35,25,0.75)";
+  ctx.fillRect(690, 12, 195, 38);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 15px Arial";
+  ctx.textAlign = "center";
+
+  ctx.fillText("WIND: " + windStrength, 787, 36);
+}
+
+// ---------------- LATCHES ----------------
 
 function drawLatches() {
   latches.forEach(latch => {
@@ -383,6 +471,7 @@ function drawLatches() {
     ctx.shadowColor = latch.activated ? "#58ffad" : "#d4a94c";
 
     ctx.fillStyle = latch.activated ? "#41ef9b" : "#a87936";
+
     ctx.beginPath();
     ctx.arc(
       0,
@@ -394,6 +483,7 @@ function drawLatches() {
     ctx.fill();
 
     ctx.shadowBlur = 0;
+
     ctx.fillStyle = "#f7ffe8";
     ctx.beginPath();
     ctx.arc(0, -19, 4, 0, Math.PI * 2);
@@ -454,13 +544,9 @@ function activateNearbyLatch() {
     return;
   }
 
-  // PHASE 10 TEMPERATURE CHALLENGE
-  if (temperature < MIN_TEMP || temperature > MAX_TEMP) {
+  if (temperature < 70 || temperature > 80) {
     gameMessage.textContent =
       "Incorrect temperature! Heat the strip to 70°C–80°C.";
-
-    stripStatus.textContent = "Activation temperature required!";
-    createParticles(nearbyLatch.x, nearbyLatch.y, 8, "#ffcc65");
     return;
   }
 
@@ -484,6 +570,8 @@ function activateNearbyLatch() {
   }
 }
 
+// ---------------- GATE ----------------
+
 function drawGate() {
   const unlocked = latches.every(latch => latch.activated);
 
@@ -491,13 +579,19 @@ function drawGate() {
   ctx.fillRect(gate.x, gate.y, gate.width, gate.height);
 
   ctx.fillStyle = unlocked ? "#27c878" : "#1d6145";
-  ctx.fillRect(gate.x + 9, gate.y + 10, gate.width - 18, gate.height - 10);
+  ctx.fillRect(
+    gate.x + 9,
+    gate.y + 10,
+    gate.width - 18,
+    gate.height - 10
+  );
 
   ctx.strokeStyle = "#d8b96a";
   ctx.lineWidth = 5;
   ctx.strokeRect(gate.x, gate.y, gate.width, gate.height);
 
   ctx.fillStyle = unlocked ? "#e1ffac" : "#9a8b5a";
+
   ctx.beginPath();
   ctx.arc(gate.x + gate.width / 2, gate.y + 55, 12, 0, Math.PI * 2);
   ctx.fill();
@@ -508,7 +602,7 @@ function drawGate() {
   ctx.fillText(unlocked ? "OPEN" : "LOCKED", 450, 250);
 }
 
-// ---------------- TEMPERATURE SYSTEM ----------------
+// ---------------- TEMPERATURE ----------------
 
 function updateTemperature() {
   if (heating) {
@@ -519,15 +613,13 @@ function updateTemperature() {
 
   temperature = Math.max(0, Math.min(100, temperature));
 
-  const rounded = Math.round(temperature);
-
-  heatValue.textContent = rounded + "°C";
+  heatValue.textContent = Math.round(temperature) + "°C";
   heatFill.style.width = temperature + "%";
 
-  if (temperature >= MIN_TEMP && temperature <= MAX_TEMP) {
+  if (temperature >= 70 && temperature <= 80) {
     stripStatus.textContent = "✓ Ideal temperature!";
     stripStatus.style.color = "#8affb8";
-  } else if (temperature < MIN_TEMP) {
+  } else if (temperature < 70) {
     stripStatus.textContent = "Heat to reach 70°C";
     stripStatus.style.color = "#ffe58a";
   } else {
@@ -541,7 +633,7 @@ function updateTemperature() {
     `rotate(${-5 - bend}deg) translateY(${Math.abs(bend) * 0.3}px)`;
 }
 
-// ---------------- PARTICLES ----------------
+// ---------------- EFFECTS ----------------
 
 function createParticles(x, y, amount, color) {
   for (let i = 0; i < amount; i++) {
@@ -578,6 +670,7 @@ function drawEffects() {
   particles.forEach(p => {
     ctx.globalAlpha = p.life / 35;
     ctx.fillStyle = p.color;
+
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
     ctx.fill();
@@ -596,7 +689,7 @@ function drawEffects() {
   ctx.globalAlpha = 1;
 }
 
-// ---------------- MOVEMENT ----------------
+// ---------------- PLAYER MOVEMENT ----------------
 
 function updatePlayer() {
   let dx = 0;
@@ -612,8 +705,11 @@ function updatePlayer() {
     dy *= 0.707;
   }
 
+  // Wind pushes the player horizontally.
   player.x += dx * player.speed;
   player.y += dy * player.speed;
+
+  player.x += windForce;
 
   player.x = Math.max(25, Math.min(875, player.x));
   player.y = Math.max(325, Math.min(465, player.y));
@@ -623,18 +719,18 @@ function updatePlayer() {
 
 // ---------------- GAME LOOP ----------------
 
-let animationFrame = 0;
-
 function drawGame() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   drawBackground();
   drawPlatforms();
+  drawWind();
   drawGate();
   drawLatches();
   drawGems();
   drawPlayer();
   drawEffects();
+  drawWindInformation();
 
   const nearby = latches.some(latch => {
     const dx = player.x - latch.x;
@@ -661,6 +757,7 @@ function drawGame() {
 function gameLoop() {
   if (!gameRunning) return;
 
+  updateWind();
   updatePlayer();
   updateTemperature();
   checkGemCollection();
@@ -687,7 +784,7 @@ function startTimer() {
   }, 1000);
 }
 
-// ---------------- GAME START ----------------
+// ---------------- START GAME ----------------
 
 function startGame() {
   score = 0;
@@ -698,11 +795,18 @@ function startGame() {
   temperature = 20;
   heating = false;
 
+  animationFrame = 0;
+  windForce = 0;
+  windActive = false;
+  windStrength = "Calm";
+
   player.x = 450;
   player.y = 420;
 
   particles = [];
   floatingTexts = [];
+
+  keys = {};
 
   latches = [
     { x: 240, y: 395, activated: false, number: 1 },
@@ -715,8 +819,10 @@ function startGame() {
 
   heatValue.textContent = "20°C";
   heatFill.style.width = "20%";
+  stripStatus.textContent = "Heat to reach 70°C";
 
-  gameMessage.textContent = "Heat the strip and activate both circuits!";
+  gameMessage.textContent =
+    "Explore the garden and activate both circuits!";
 
   startScreen.style.display = "none";
   gameRunning = true;
@@ -724,6 +830,8 @@ function startGame() {
   startTimer();
   requestAnimationFrame(gameLoop);
 }
+
+// ---------------- END GAME ----------------
 
 function endGame(message) {
   gameRunning = false;
@@ -753,7 +861,9 @@ window.addEventListener("keydown", event => {
 
   keys[key] = true;
 
-  if (key === " ") heating = true;
+  if (key === " ") {
+    heating = true;
+  }
 
   if (key === "e" && !event.repeat) {
     activateNearbyLatch();
@@ -765,7 +875,9 @@ window.addEventListener("keyup", event => {
 
   keys[key] = false;
 
-  if (key === " ") heating = false;
+  if (key === " ") {
+    heating = false;
+  }
 });
 
 window.addEventListener("blur", () => {
@@ -776,12 +888,13 @@ window.addEventListener("blur", () => {
 startButton.addEventListener("click", () => {
   startScreen.querySelector("h2").textContent = "Jade Adventure";
   startScreen.querySelector("p").textContent =
-    "Heat the strip and activate both circuit latches.";
+    "Explore the garden and activate both circuit latches.";
 
   startGame();
 });
 
-// Initial display
+// ---------------- INITIAL DISPLAY ----------------
+
 updateHUD();
 updateLatchHUD();
 drawGame();
