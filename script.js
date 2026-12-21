@@ -6,12 +6,10 @@ const startScreen = document.getElementById("startScreen");
 const startButton = document.getElementById("startButton");
 
 let gameStarted = false;
-
 let score = 0;
 let lives = 3;
 let level = 1;
 let timeLeft = 60;
-
 let animationFrame = 0;
 
 const keys = {};
@@ -23,8 +21,17 @@ const player = {
     walking: false
 };
 
+// Platform positions
+const platforms = [
+    { x: 85, y: 350, w: 125, h: 22 },
+    { x: 245, y: 320, w: 120, h: 22 },
+    { x: 410, y: 345, w: 125, h: 22 },
+    { x: 575, y: 310, w: 120, h: 22 },
+    { x: 730, y: 350, w: 110, h: 22 }
+];
+
 // Keyboard controls
-window.addEventListener("keydown", (event) => {
+window.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
 
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
@@ -34,17 +41,15 @@ window.addEventListener("keydown", (event) => {
     keys[key] = true;
 });
 
-window.addEventListener("keyup", (event) => {
+window.addEventListener("keyup", event => {
     keys[event.key.toLowerCase()] = false;
 });
 
 window.addEventListener("blur", () => {
-    Object.keys(keys).forEach(key => {
-        keys[key] = false;
-    });
+    Object.keys(keys).forEach(key => keys[key] = false);
 });
 
-// Clouds
+// Cloud
 function drawCloud(x, y) {
     ctx.fillStyle = "#f1f8e9";
     ctx.beginPath();
@@ -133,7 +138,6 @@ function drawFlower(x, y) {
 
     for (let i = 0; i < 5; i++) {
         const angle = i * Math.PI * 2 / 5;
-
         ctx.beginPath();
         ctx.arc(
             x + Math.cos(angle) * 7,
@@ -149,7 +153,7 @@ function drawFlower(x, y) {
     ctx.fill();
 }
 
-// Bushes
+// Bush
 function drawBush(x, y) {
     ctx.fillStyle = "#21633d";
     ctx.beginPath();
@@ -165,10 +169,84 @@ function drawPathway() {
     ctx.fillRect(0, 405, 900, 95);
 
     ctx.fillStyle = "#d2c29a";
+
     for (let x = 0; x < 900; x += 105) {
         ctx.fillRect(x + 5, 420, 90, 28);
         ctx.fillRect(x + 35, 458, 80, 25);
     }
+
+    ctx.strokeStyle = "#95845e";
+    ctx.lineWidth = 2;
+
+    for (let x = 0; x < 900; x += 105) {
+        ctx.strokeRect(x + 5, 420, 90, 28);
+    }
+}
+
+// New stone platforms
+function drawPlatforms() {
+    platforms.forEach(platform => {
+        // Platform shadow
+        ctx.fillStyle = "#234c35";
+        ctx.fillRect(
+            platform.x + 5,
+            platform.y + 7,
+            platform.w,
+            platform.h
+        );
+
+        // Main stone
+        ctx.fillStyle = "#9b9c83";
+        ctx.beginPath();
+        ctx.roundRect(
+            platform.x,
+            platform.y,
+            platform.w,
+            platform.h,
+            8
+        );
+        ctx.fill();
+
+        // Stone highlight
+        ctx.fillStyle = "#c6c6a6";
+        ctx.fillRect(
+            platform.x + 8,
+            platform.y + 3,
+            platform.w - 16,
+            5
+        );
+
+        // Moss
+        ctx.fillStyle = "#43864d";
+        ctx.beginPath();
+        ctx.arc(platform.x + 22, platform.y + 3, 7, 0, Math.PI * 2);
+        ctx.arc(platform.x + platform.w - 20, platform.y + 4, 6, 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
+
+// Decorative jade bridge
+function drawBridge() {
+    ctx.fillStyle = "#28644b";
+    ctx.fillRect(330, 390, 240, 13);
+
+    ctx.fillStyle = "#d1b979";
+    for (let x = 335; x < 570; x += 30) {
+        ctx.fillRect(x, 387, 23, 18);
+    }
+
+    // Bridge railings
+    ctx.strokeStyle = "#a9ce78";
+    ctx.lineWidth = 4;
+
+    ctx.beginPath();
+    ctx.moveTo(330, 380);
+    ctx.lineTo(570, 380);
+    ctx.moveTo(330, 380);
+    ctx.lineTo(330, 390);
+    ctx.moveTo(570, 380);
+    ctx.lineTo(570, 390);
+    ctx.stroke();
 }
 
 // Background
@@ -203,13 +281,15 @@ function drawBackground() {
     drawBush(850, 380);
 
     drawPathway();
+    drawBridge();
+    drawPlatforms();
 
     for (let x = 30; x < 900; x += 65) {
         drawFlower(x, 395);
     }
 }
 
-// Explorer shadow
+// Player shadow
 function drawPlayerShadow() {
     ctx.fillStyle = "#25452d66";
     ctx.beginPath();
@@ -217,7 +297,7 @@ function drawPlayerShadow() {
     ctx.fill();
 }
 
-// Explorer character
+// Explorer
 function drawPlayer() {
     const swing = player.walking
         ? Math.sin(animationFrame * 0.18) * 9
@@ -227,19 +307,14 @@ function drawPlayer() {
         ? Math.abs(Math.sin(animationFrame * 0.18)) * 3
         : Math.sin(animationFrame * 0.05) * 2;
 
-    const x = player.x;
-    const y = player.y - bounce;
+    ctx.save();
+    ctx.translate(player.x, player.y - bounce);
 
     drawPlayerShadow();
 
-    ctx.save();
-    ctx.translate(x, y);
-
-    // Backpack
     ctx.fillStyle = "#70472c";
     ctx.fillRect(-19, -23, 12, 32);
 
-    // Legs
     ctx.strokeStyle = "#473529";
     ctx.lineWidth = 8;
     ctx.lineCap = "round";
@@ -254,14 +329,12 @@ function drawPlayer() {
     ctx.lineTo(9 - swing, 42);
     ctx.stroke();
 
-    // Shoes
     ctx.fillStyle = "#503526";
     ctx.beginPath();
     ctx.ellipse(-9 + swing, 44, 9, 5, 0, 0, Math.PI * 2);
     ctx.ellipse(9 - swing, 44, 9, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Arms
     ctx.strokeStyle = "#e8c18c";
     ctx.lineWidth = 7;
 
@@ -275,40 +348,32 @@ function drawPlayer() {
     ctx.lineTo(23 - swing, 7);
     ctx.stroke();
 
-    // Body
     ctx.fillStyle = "#24734c";
     ctx.beginPath();
     ctx.roundRect(-16, -24, 32, 49, 8);
     ctx.fill();
 
-    // Belt
     ctx.fillStyle = "#d6b46c";
     ctx.fillRect(-15, 7, 30, 5);
 
-    // Neck
     ctx.fillStyle = "#e8c18c";
     ctx.fillRect(-6, -30, 12, 10);
 
-    // Face
-    ctx.fillStyle = "#e8c18c";
     ctx.beginPath();
     ctx.arc(0, -39, 19, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hair
     ctx.fillStyle = "#4c3021";
     ctx.beginPath();
     ctx.arc(0, -45, 19, Math.PI, Math.PI * 2);
     ctx.fill();
 
-    // Eyes
     ctx.fillStyle = "#29231d";
     ctx.beginPath();
     ctx.arc(-7, -39, 2, 0, Math.PI * 2);
     ctx.arc(7, -39, 2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hat
     ctx.fillStyle = "#d2ad5e";
     ctx.beginPath();
     ctx.ellipse(0, -56, 25, 6, 0, 0, Math.PI * 2);
@@ -323,17 +388,16 @@ function drawPlayer() {
     ctx.restore();
 }
 
-// Update movement
+// Player movement
 function updatePlayer() {
     let dx = 0;
     let dy = 0;
 
-    if (keys["arrowleft"] || keys["a"]) dx -= 1;
-    if (keys["arrowright"] || keys["d"]) dx += 1;
-    if (keys["arrowup"] || keys["w"]) dy -= 1;
-    if (keys["arrowdown"] || keys["s"]) dy += 1;
+    if (keys["arrowleft"] || keys["a"]) dx--;
+    if (keys["arrowright"] || keys["d"]) dx++;
+    if (keys["arrowup"] || keys["w"]) dy--;
+    if (keys["arrowdown"] || keys["s"]) dy++;
 
-    // Normalize diagonal movement
     if (dx !== 0 && dy !== 0) {
         dx *= Math.SQRT1_2;
         dy *= Math.SQRT1_2;
@@ -344,9 +408,8 @@ function updatePlayer() {
     player.x += dx * player.speed;
     player.y += dy * player.speed;
 
-    // Keep player inside canvas
-    player.x = Math.max(30, Math.min(canvas.width - 30, player.x));
-    player.y = Math.max(330, Math.min(canvas.height - 55, player.y));
+    player.x = Math.max(30, Math.min(870, player.x));
+    player.y = Math.max(330, Math.min(445, player.y));
 }
 
 // Title
@@ -360,7 +423,7 @@ function drawGameTitle() {
     ctx.shadowBlur = 0;
 }
 
-// Main drawing
+// Scene
 function drawScene() {
     drawBackground();
     drawGameTitle();
@@ -380,19 +443,17 @@ function animate() {
     if (!gameStarted) return;
 
     animationFrame++;
-
     updatePlayer();
     drawScene();
 
     requestAnimationFrame(animate);
 }
 
-// Start
+// Start game
 function startGame() {
     if (gameStarted) return;
 
     gameStarted = true;
-
     startScreen.style.display = "none";
 
     score = 0;
@@ -409,6 +470,5 @@ function startGame() {
 
 startButton.addEventListener("click", startGame);
 
-// Initial preview
 drawScene();
 updateHUD();
