@@ -4,183 +4,150 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>G1275 - Jade Bimetallic Adventure</title>
-
     <link rel="stylesheet" href="style.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
-
 <body>
+<main class="main-container">
 
-    <main class="main-container">
+    <header class="game-header">
+        <div class="game-logo">💎</div>
+        <h1>JADE BIMETALLIC ADVENTURE</h1>
+        <p>Explore the Imperial Garden and discover the power of heat!</p>
+    </header>
 
-        <!-- Game Heading -->
-        <header class="game-header">
-            <div class="game-logo">💎</div>
+    <section class="game-dashboard">
+        <div class="dashboard-card">
+            <span>🏆 SCORE</span>
+            <strong id="score">0</strong>
+        </div>
+        <div class="dashboard-card">
+            <span>⭐ HIGH SCORE</span>
+            <strong id="highScore">0</strong>
+        </div>
+        <div class="dashboard-card">
+            <span>❤️ LIVES</span>
+            <strong id="lives">3</strong>
+        </div>
+        <div class="dashboard-card">
+            <span>🎮 LEVEL</span>
+            <strong id="level">1</strong>
+        </div>
+        <div class="dashboard-card">
+            <span>⏱️ TIME</span>
+            <strong id="timer">60</strong>
+        </div>
+    </section>
 
-            <h1>JADE BIMETALLIC ADVENTURE</h1>
+    <section class="game-section">
+        <div class="game-topbar">
+            <span>🌿 Imperial Jade Garden</span>
+            <span class="game-status">● READY TO PLAY</span>
+        </div>
 
-            <p>Explore the Imperial Garden and collect magical jade gems!</p>
-        </header>
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="900" height="500"></canvas>
 
-
-        <!-- Score and Game Information -->
-        <section class="game-dashboard">
-
-            <div class="dashboard-card">
-                <span>🏆 SCORE</span>
-                <strong id="score">0</strong>
-            </div>
-
-            <div class="dashboard-card">
-                <span>⭐ HIGH SCORE</span>
-                <strong id="highScore">0</strong>
-            </div>
-
-            <div class="dashboard-card">
-                <span>❤️ LIVES</span>
-                <strong id="lives">3</strong>
-            </div>
-
-            <div class="dashboard-card">
-                <span>🎮 LEVEL</span>
-                <strong id="level">1</strong>
-            </div>
-
-            <div class="dashboard-card">
-                <span>⏱️ TIME</span>
-                <strong id="timer">60</strong>
-            </div>
-
-        </section>
-
-
-        <!-- Main Game Area -->
-        <section class="game-section">
-
-            <div class="game-topbar">
-                <span>🌿 Imperial Jade Garden</span>
-                <span class="game-status">● READY TO PLAY</span>
-            </div>
-
-            <div class="canvas-container">
-
-                <canvas
-                    id="gameCanvas"
-                    width="900"
-                    height="500">
-                </canvas>
-
-
-                <!-- Start Screen -->
-                <div class="start-screen" id="startScreen">
-
-                    <div class="start-content">
-
-                        <div class="start-icon">💎</div>
-
-                        <h2>Welcome, Explorer!</h2>
-
-                        <p>
-                            Enter the beautiful Imperial Jade Garden,
-                            collect magical gems and discover its secrets.
-                        </p>
-
-                        <button id="startButton" type="button">
-                            ▶ START ADVENTURE
-                        </button>
-
-                        <div class="start-note">
-                            Get ready for your adventure!
-                        </div>
-
-                    </div>
-
+            <div class="start-screen" id="startScreen">
+                <div class="start-content">
+                    <div class="start-icon">💎</div>
+                    <h2>Welcome, Explorer!</h2>
+                    <p>Collect jade gems and learn to control the bimetallic thermal strip.</p>
+                    <button id="startButton" type="button">▶ START ADVENTURE</button>
+                    <div class="start-note">Your adventure begins now!</div>
                 </div>
-
             </div>
+        </div>
+    </section>
 
-        </section>
+    <!-- Thermal Strip Panel -->
+    <section class="thermal-panel">
+        <h2>🌡️ Bimetallic Thermal Strip</h2>
+        <p class="thermal-description">
+            Hold SPACE to heat the strip. Release SPACE to let it cool.
+        </p>
 
+        <div class="temperature-heading">
+            <span>Current Temperature</span>
+            <strong><span id="heatValue">20</span>°C</strong>
+        </div>
 
-        <!-- Game Instructions -->
-        <section class="instructions-section">
+        <div class="temperature-track">
+            <div id="heatFill" class="temperature-fill"></div>
+        </div>
 
-            <h2>🎮 How to Play</h2>
+        <div class="temperature-labels">
+            <span>0°C</span>
+            <span>50°C</span>
+            <span>100°C</span>
+        </div>
 
-            <div class="instructions-grid">
-
-                <div class="instruction-card">
-                    <div class="instruction-icon">⬅️</div>
-                    <h3>Move Left</h3>
-                    <p>Press the LEFT arrow key or A.</p>
-                </div>
-
-                <div class="instruction-card">
-                    <div class="instruction-icon">➡️</div>
-                    <h3>Move Right</h3>
-                    <p>Press the RIGHT arrow key or D.</p>
-                </div>
-
-                <div class="instruction-card">
-                    <div class="instruction-icon">⬆️</div>
-                    <h3>Move Up</h3>
-                    <p>Press the UP arrow key or W.</p>
-                </div>
-
-                <div class="instruction-card">
-                    <div class="instruction-icon">⬇️</div>
-                    <h3>Move Down</h3>
-                    <p>Press the DOWN arrow key or S.</p>
-                </div>
-
+        <div class="strip-display">
+            <div class="strip-label">Strip condition</div>
+            <div id="stripStatus" class="strip-status">Normal</div>
+            <div class="strip-visual">
+                <div id="bimetalStrip" class="bimetal-strip"></div>
             </div>
+        </div>
 
-        </section>
+        <div class="heat-instructions">
+            <span>🔥 Hold SPACE – Heat</span>
+            <span>❄️ Release SPACE – Cool</span>
+        </div>
+    </section>
 
-
-        <!-- Scoring Information -->
-        <section class="scoring-section">
-
-            <h2>🏆 Reward System</h2>
-
-            <div class="reward-list">
-
-                <div class="reward-item">
-                    <span>💎 Collect one Jade Gem</span>
-                    <strong>+100 Points</strong>
-                </div>
-
-                <div class="reward-item">
-                    <span>🔐 Activate a Circuit Latch</span>
-                    <strong>+250 Points</strong>
-                </div>
-
-                <div class="reward-item">
-                    <span>🏰 Complete a Level</span>
-                    <strong>+500 Points</strong>
-                </div>
-
+    <section class="instructions-section">
+        <h2>🎮 How to Play</h2>
+        <div class="instructions-grid">
+            <div class="instruction-card">
+                <div class="instruction-icon">⬅️</div>
+                <h3>Move Left</h3>
+                <p>Arrow Left or A</p>
             </div>
+            <div class="instruction-card">
+                <div class="instruction-icon">➡️</div>
+                <h3>Move Right</h3>
+                <p>Arrow Right or D</p>
+            </div>
+            <div class="instruction-card">
+                <div class="instruction-icon">⬆️</div>
+                <h3>Move Up</h3>
+                <p>Arrow Up or W</p>
+            </div>
+            <div class="instruction-card">
+                <div class="instruction-icon">⬇️</div>
+                <h3>Move Down</h3>
+                <p>Arrow Down or S</p>
+            </div>
+        </div>
+        <p class="space-instruction">🌡️ Hold SPACE to heat the bimetallic strip.</p>
+    </section>
 
-        </section>
+    <section class="scoring-section">
+        <h2>🏆 Reward System</h2>
+        <div class="reward-list">
+            <div class="reward-item">
+                <span>💎 Collect one Jade Gem</span>
+                <strong>+100 Points</strong>
+            </div>
+            <div class="reward-item">
+                <span>🔐 Activate a Circuit Latch</span>
+                <strong>+250 Points</strong>
+            </div>
+            <div class="reward-item">
+                <span>🏰 Complete a Level</span>
+                <strong>+500 Points</strong>
+            </div>
+        </div>
+    </section>
 
+    <footer class="game-footer">
+        <p>G1275 - Jade Bimetallic Adventure</p>
+        <span>Developed using HTML, CSS, JavaScript and HTML5 Canvas</span>
+    </footer>
 
-        <!-- Footer -->
-        <footer class="game-footer">
-            <p>G1275 - Jade Bimetallic Adventure</p>
-            <span>Developed using HTML, CSS, JavaScript and HTML5 Canvas</span>
-        </footer>
-
-    </main>
-
-
-    <!-- JavaScript -->
-    <script src="script.js"></script>
-
+</main>
+<script src="script.js"></script>
 </body>
 </html>
