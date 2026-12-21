@@ -210,3 +210,247 @@ canvas {
     width: 100%;
     height: auto;
 }
+
+.score-panel {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin: 10px auto;
+}
+
+.score-item {
+    background: linear-gradient(135deg, #075e4b, #15966b);
+    color: white;
+    padding: 10px 22px;
+    border: 2px solid #a8e6c5;
+    border-radius: 12px;
+    min-width: 110px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 50, 30, 0.2);
+}
+
+.score-item span {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.score-item strong {
+    font-size: 22px;
+}
+
+.score-pop {
+    animation: scorePop 0.3s ease;
+}
+
+@keyframes scorePop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+}
+
+
+.game-dashboard {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+}
+
+.dashboard-card {
+    min-width: 110px;
+    padding: 12px 18px;
+    text-align: center;
+    color: white;
+    background: linear-gradient(135deg, #075e4b, #15966b);
+    border: 2px solid #a8e6c5;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 50, 30, 0.2);
+}
+
+.dashboard-card span {
+    display: block;
+    font-size: 11px;
+    margin-bottom: 6px;
+}
+
+.dashboard-card strong {
+    font-size: 23px;
+}
+
+.canvas-container {
+    position: relative;
+    width: 100%;
+    max-width: 900px;
+    margin: auto;
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+}
+
+.start-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 35, 25, 0.78);
+    border-radius: 10px;
+    text-align: center;
+    padding: 20px;
+}
+
+.start-content {
+    max-width: 430px;
+    color: white;
+}
+
+.start-icon {
+    font-size: 55px;
+    margin-bottom: 10px;
+}
+
+.start-content h2 {
+    font-size: 30px;
+    margin: 10px 0;
+}
+
+.start-content p {
+    line-height: 1.6;
+}
+
+#startButton {
+    border: none;
+    background: #d7b84f;
+    color: #163c2a;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 14px 25px;
+    border-radius: 30px;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+#startButton:hover {
+    background: #f5d875;
+    transform: scale(1.04);
+}
+
+.start-note {
+    margin-top: 15px;
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.game-topbar {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px;
+    background: #075e4b;
+    color: white;
+    border-radius: 10px 10px 0 0;
+}
+
+.game-status {
+    color: #baffd5;
+    font-size: 12px;
+}
+
+.instructions-section,
+.scoring-section {
+    margin-top: 25px;
+    padding: 20px;
+    background: #f0f8ef;
+    border-radius: 15px;
+}
+
+.instructions-section h2,
+.scoring-section h2 {
+    color: #075e4b;
+    text-align: center;
+}
+
+.instructions-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+.instruction-card {
+    background: white;
+    border-radius: 12px;
+    padding: 15px;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0, 50, 30, 0.08);
+}
+
+.instruction-icon {
+    font-size: 27px;
+}
+
+.instruction-card h3 {
+    color: #087f62;
+    font-size: 15px;
+}
+
+.instruction-card p {
+    font-size: 12px;
+}
+
+.reward-list {
+    max-width: 550px;
+    margin: auto;
+}
+
+.reward-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px;
+    margin: 8px 0;
+    background: white;
+    border-radius: 9px;
+}
+
+.reward-item strong {
+    color: #087f62;
+    white-space: nowrap;
+}
+
+.game-footer {
+    text-align: center;
+    margin-top: 25px;
+    padding: 20px;
+    color: #075e4b;
+}
+
+.game-footer span {
+    font-size: 12px;
+}
+
+@media (max-width: 650px) {
+    .instructions-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .dashboard-card {
+        min-width: 90px;
+        padding: 10px;
+    }
+
+    .game-topbar {
+        font-size: 12px;
+    }
+
+    .reward-item {
+        font-size: 12px;
+    }
+}

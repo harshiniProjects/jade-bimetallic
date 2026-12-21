@@ -4,13 +4,16 @@ const ctx = canvas.getContext("2d");
 
 const startButton = document.getElementById("startButton");
 const scoreDisplay = document.getElementById("score");
+const highScoreDisplay = document.getElementById("highScore");
 const livesDisplay = document.getElementById("lives");
 const levelDisplay = document.getElementById("level");
 const timerDisplay = document.getElementById("timer");
 
 let score = 0;
+let highScore = Number(sessionStorage.getItem("jadeHighScore")) || 0;
 let gameStarted = false;
 let animationFrame = 0;
+
 const keys = {};
 
 const player = {
@@ -28,8 +31,11 @@ const platforms = [
     { x: 730, y: 350, w: 110, h: 22 }
 ];
 
-// Jade collectibles
 let gems = [];
+let particles = [];
+let scorePopups = [];
+let message = "";
+let messageTimer = 0;
 
 function createGems() {
     gems = [
@@ -41,15 +47,40 @@ function createGems() {
     ];
 }
 
-let particles = [];
-let message = "";
-let messageTimer = 0;
-
 function updateHUD() {
     if (scoreDisplay) scoreDisplay.textContent = score;
+    if (highScoreDisplay) highScoreDisplay.textContent = highScore;
     if (livesDisplay) livesDisplay.textContent = "3";
     if (levelDisplay) levelDisplay.textContent = "1";
     if (timerDisplay) timerDisplay.textContent = "60";
+}
+
+function addPoints(points, x, y, reason) {
+    score += points;
+
+    if (score > highScore) {
+        highScore = score;
+        sessionStorage.setItem("jadeHighScore", highScore);
+    }
+
+    scorePopups.push({
+        x,
+        y,
+        points,
+        text: "+" + points,
+        life: 55
+    });
+
+    message = reason;
+    messageTimer = 50;
+
+    updateHUD();
+
+    if (scoreDisplay) {
+        scoreDisplay.classList.remove("score-pop");
+        void scoreDisplay.offsetWidth;
+        scoreDisplay.classList.add("score-pop");
+    }
 }
 
 function roundedRect(x, y, w, h, r, color) {
@@ -57,68 +88,6 @@ function roundedRect(x, y, w, h, r, color) {
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, r);
     ctx.fill();
-}
-
-function drawBackground() {
-    // Sky
-    const sky = ctx.createLinearGradient(0, 0, 0, 500);
-    sky.addColorStop(0, "#9be7ed");
-    sky.addColorStop(1, "#e3f8d5");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 900, 500);
-
-    // Sun
-    ctx.fillStyle = "#ffe58a";
-    ctx.beginPath();
-    ctx.arc(760, 85, 42, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Clouds
-    drawCloud(140, 85);
-    drawCloud(430, 65);
-    drawCloud(610, 125);
-
-    // Mountains
-    ctx.fillStyle = "#8ac5a1";
-    ctx.beginPath();
-    ctx.moveTo(0, 280);
-    ctx.lineTo(170, 110);
-    ctx.lineTo(340, 280);
-    ctx.lineTo(480, 135);
-    ctx.lineTo(650, 280);
-    ctx.lineTo(790, 120);
-    ctx.lineTo(900, 260);
-    ctx.lineTo(900, 500);
-    ctx.lineTo(0, 500);
-    ctx.closePath();
-    ctx.fill();
-
-    // Palace
-    drawPalace();
-
-    // Garden trees
-    drawTree(55, 300);
-    drawTree(845, 300);
-    drawTree(760, 285);
-    drawTree(155, 285);
-
-    // Ground
-    ctx.fillStyle = "#4c9b5d";
-    ctx.fillRect(0, 300, 900, 200);
-
-    ctx.fillStyle = "#75b96a";
-    ctx.fillRect(0, 300, 900, 18);
-
-    // Grass details
-    for (let i = 0; i < 45; i++) {
-        const x = (i * 83) % 900;
-        const y = 325 + (i * 29) % 155;
-        ctx.fillStyle = "#36834c";
-        ctx.fillRect(x, y, 3, 8);
-    }
-
-    drawBridge();
-    drawPlatforms();
 }
 
 function drawCloud(x, y) {
@@ -131,10 +100,8 @@ function drawCloud(x, y) {
 }
 
 function drawPalace() {
-    // Main building
     roundedRect(335, 165, 230, 125, 8, "#f3d7a1");
 
-    // Roof
     ctx.fillStyle = "#087f62";
     ctx.beginPath();
     ctx.moveTo(310, 170);
@@ -146,19 +113,11 @@ function drawPalace() {
     ctx.fillStyle = "#075e4b";
     ctx.fillRect(325, 165, 250, 12);
 
-    // Columns
     for (let x = 365; x <= 535; x += 55) {
         roundedRect(x, 185, 15, 105, 3, "#fff0c9");
     }
 
-    // Door
     roundedRect(425, 215, 50, 75, 5, "#75452c");
-    ctx.fillStyle = "#f8d46a";
-    ctx.beginPath();
-    ctx.arc(465, 253, 3, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Windows
     roundedRect(350, 195, 25, 30, 4, "#8ed9df");
     roundedRect(525, 195, 25, 30, 4, "#8ed9df");
 }
@@ -179,32 +138,63 @@ function drawTree(x, y) {
     ctx.fill();
 }
 
-function drawBridge() {
+function drawPlatforms() {
+    platforms.forEach(p => {
+        roundedRect(p.x + 4, p.y + 8, p.w, p.h, 7, "rgba(0,0,0,0.18)");
+        roundedRect(p.x, p.y, p.w, p.h, 7, "#b9b9a8");
+        roundedRect(p.x + 5, p.y + 3, p.w - 10, 5, 3, "#e5e5d3");
+
+        ctx.fillStyle = "#5c9b5d";
+        ctx.fillRect(p.x + 15, p.y + 16, 22, 4);
+    });
+}
+
+function drawBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, 500);
+    sky.addColorStop(0, "#9be7ed");
+    sky.addColorStop(1, "#e3f8d5");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 900, 500);
+
+    ctx.fillStyle = "#ffe58a";
+    ctx.beginPath();
+    ctx.arc(760, 85, 42, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawCloud(140, 85);
+    drawCloud(430, 65);
+    drawCloud(610, 125);
+
+    ctx.fillStyle = "#8ac5a1";
+    ctx.beginPath();
+    ctx.moveTo(0, 280);
+    ctx.lineTo(170, 110);
+    ctx.lineTo(340, 280);
+    ctx.lineTo(480, 135);
+    ctx.lineTo(650, 280);
+    ctx.lineTo(790, 120);
+    ctx.lineTo(900, 260);
+    ctx.lineTo(900, 500);
+    ctx.lineTo(0, 500);
+    ctx.fill();
+
+    drawPalace();
+
+    drawTree(55, 300);
+    drawTree(845, 300);
+    drawTree(760, 285);
+    drawTree(155, 285);
+
+    ctx.fillStyle = "#4c9b5d";
+    ctx.fillRect(0, 300, 900, 200);
+
+    ctx.fillStyle = "#75b96a";
+    ctx.fillRect(0, 300, 900, 18);
+
     ctx.fillStyle = "#b7a68b";
     ctx.fillRect(0, 430, 900, 30);
 
-    ctx.fillStyle = "#8b7962";
-    for (let x = 0; x < 900; x += 55) {
-        ctx.fillRect(x, 430, 4, 30);
-    }
-}
-
-function drawPlatforms() {
-    platforms.forEach(p => {
-        // Shadow
-        roundedRect(p.x + 4, p.y + 8, p.w, p.h, 7, "rgba(0,0,0,0.18)");
-
-        // Stone
-        roundedRect(p.x, p.y, p.w, p.h, 7, "#b9b9a8");
-
-        // Top highlight
-        roundedRect(p.x + 5, p.y + 3, p.w - 10, 5, 3, "#e5e5d3");
-
-        // Moss
-        ctx.fillStyle = "#5c9b5d";
-        ctx.fillRect(p.x + 15, p.y + 16, 22, 4);
-        ctx.fillRect(p.x + p.w - 35, p.y + 16, 18, 4);
-    });
+    drawPlatforms();
 }
 
 function drawPlayer() {
@@ -215,13 +205,11 @@ function drawPlayer() {
         ? Math.sin(animationFrame * 0.18) * 5
         : Math.sin(animationFrame * 0.04) * 1.5;
 
-    // Shadow
     ctx.fillStyle = "rgba(0,0,0,0.2)";
     ctx.beginPath();
     ctx.ellipse(0, 24, 22, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Legs
     ctx.strokeStyle = "#384c38";
     ctx.lineWidth = 7;
     ctx.lineCap = "round";
@@ -236,20 +224,16 @@ function drawPlayer() {
     ctx.lineTo(9 - swing, 22);
     ctx.stroke();
 
-    // Shoes
     ctx.fillStyle = "#49352a";
     ctx.fillRect(-17 + swing, 19, 15, 7);
     ctx.fillRect(3 - swing, 19, 15, 7);
 
-    // Body
     roundedRect(-15, -19, 30, 31, 8, "#2f9b62");
-
-    // Backpack
     roundedRect(-22, -15, 10, 23, 4, "#9a6138");
 
-    // Arms
     ctx.strokeStyle = "#e5ae7c";
     ctx.lineWidth = 6;
+
     ctx.beginPath();
     ctx.moveTo(-13, -12);
     ctx.lineTo(-20 - swing, 3);
@@ -260,24 +244,20 @@ function drawPlayer() {
     ctx.lineTo(20 + swing, 3);
     ctx.stroke();
 
-    // Head
     ctx.fillStyle = "#e8b889";
     ctx.beginPath();
     ctx.arc(0, -29, 13, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hair
     ctx.fillStyle = "#49301f";
     ctx.beginPath();
     ctx.arc(0, -35, 13, Math.PI, Math.PI * 2);
     ctx.fill();
 
-    // Hat
     ctx.fillStyle = "#d8a843";
     ctx.fillRect(-16, -43, 32, 5);
     ctx.fillRect(-9, -52, 18, 10);
 
-    // Eyes
     ctx.fillStyle = "#30251e";
     ctx.beginPath();
     ctx.arc(-5, -29, 1.5, 0, Math.PI * 2);
@@ -296,16 +276,15 @@ function drawGem(gem) {
     ctx.translate(gem.x, gem.y);
     ctx.scale(pulse, pulse);
 
-    // Glow
     const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 25);
     glow.addColorStop(0, "rgba(80,255,190,0.55)");
     glow.addColorStop(1, "rgba(80,255,190,0)");
+
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(0, 0, 25, 0, Math.PI * 2);
     ctx.fill();
 
-    // Gem body
     ctx.fillStyle = "#00b982";
     ctx.beginPath();
     ctx.moveTo(0, -13);
@@ -316,7 +295,6 @@ function drawGem(gem) {
     ctx.closePath();
     ctx.fill();
 
-    // Gem shine
     ctx.fillStyle = "#aaffdf";
     ctx.beginPath();
     ctx.moveTo(0, -10);
@@ -327,6 +305,29 @@ function drawGem(gem) {
     ctx.fill();
 
     ctx.restore();
+}
+
+function updatePlayer() {
+    let dx = 0;
+    let dy = 0;
+
+    if (keys["arrowleft"] || keys["a"]) dx--;
+    if (keys["arrowright"] || keys["d"]) dx++;
+    if (keys["arrowup"] || keys["w"]) dy--;
+    if (keys["arrowdown"] || keys["s"]) dy++;
+
+    player.walking = dx !== 0 || dy !== 0;
+
+    if (dx && dy) {
+        dx *= 0.707;
+        dy *= 0.707;
+    }
+
+    player.x += dx * player.speed;
+    player.y += dy * player.speed;
+
+    player.x = Math.max(25, Math.min(875, player.x));
+    player.y = Math.max(345, Math.min(440, player.y));
 }
 
 function createParticles(x, y) {
@@ -344,7 +345,23 @@ function createParticles(x, y) {
     }
 }
 
-function updateParticles() {
+function collectGems() {
+    gems.forEach(gem => {
+        if (gem.collected) return;
+
+        const dx = player.x - gem.x;
+        const dy = player.y - gem.y;
+
+        if (Math.sqrt(dx * dx + dy * dy) < 27) {
+            gem.collected = true;
+
+            addPoints(100, gem.x, gem.y - 20, "JADE COLLECTED!");
+            createParticles(gem.x, gem.y);
+        }
+    });
+}
+
+function updateEffects() {
     particles.forEach(p => {
         p.x += p.vx;
         p.y += p.vy;
@@ -352,9 +369,18 @@ function updateParticles() {
     });
 
     particles = particles.filter(p => p.life > 0);
+
+    scorePopups.forEach(p => {
+        p.y -= 0.7;
+        p.life--;
+    });
+
+    scorePopups = scorePopups.filter(p => p.life > 0);
+
+    if (messageTimer > 0) messageTimer--;
 }
 
-function drawParticles() {
+function drawEffects() {
     particles.forEach(p => {
         ctx.globalAlpha = p.life / 30;
         ctx.fillStyle = "#baffdf";
@@ -364,65 +390,34 @@ function drawParticles() {
     });
 
     ctx.globalAlpha = 1;
-}
 
-function updatePlayer() {
-    let dx = 0;
-    let dy = 0;
-
-    if (keys["ArrowLeft"] || keys["a"]) dx -= 1;
-    if (keys["ArrowRight"] || keys["d"]) dx += 1;
-    if (keys["ArrowUp"] || keys["w"]) dy -= 1;
-    if (keys["ArrowDown"] || keys["s"]) dy += 1;
-
-    player.walking = dx !== 0 || dy !== 0;
-
-    if (dx !== 0 && dy !== 0) {
-        dx *= 0.707;
-        dy *= 0.707;
-    }
-
-    player.x += dx * player.speed;
-    player.y += dy * player.speed;
-
-    player.x = Math.max(25, Math.min(875, player.x));
-    player.y = Math.max(345, Math.min(440, player.y));
-}
-
-function collectGems() {
-    gems.forEach(gem => {
-        if (gem.collected) return;
-
-        const dx = player.x - gem.x;
-        const dy = player.y - gem.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < 27) {
-            gem.collected = true;
-            score += 100;
-            updateHUD();
-
-            message = "+100 JADE!";
-            messageTimer = 55;
-
-            createParticles(gem.x, gem.y);
-        }
-    });
-}
-
-function drawMessage() {
-    if (messageTimer > 0) {
-        ctx.save();
-        ctx.font = "bold 22px Arial";
+    scorePopups.forEach(p => {
+        ctx.globalAlpha = p.life / 55;
+        ctx.fillStyle = "#fff7a6";
+        ctx.font = "bold 20px Arial";
         ctx.textAlign = "center";
-        ctx.fillStyle = "#fff6a5";
-        ctx.shadowColor = "#087f62";
-        ctx.shadowBlur = 10;
-        ctx.fillText(message, player.x, player.y - 42);
-        ctx.restore();
+        ctx.fillText(p.text, p.x, p.y);
+    });
 
-        messageTimer--;
+    ctx.globalAlpha = 1;
+
+    if (messageTimer > 0) {
+        ctx.fillStyle = "#fff6a5";
+        ctx.font = "bold 18px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(message, player.x, player.y - 48);
     }
+}
+
+function drawProgress() {
+    const collected = gems.filter(gem => gem.collected).length;
+
+    roundedRect(15, 15, 190, 42, 10, "rgba(0,50,35,0.8)");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 16px Arial";
+    ctx.textAlign = "left";
+    ctx.fillText("Jade Gems: " + collected + " / 5", 28, 42);
 }
 
 function drawGame() {
@@ -431,19 +426,8 @@ function drawGame() {
     gems.forEach(drawGem);
 
     drawPlayer();
-    drawParticles();
-    drawMessage();
-
-    // Gem collection progress
-    const collected = gems.filter(gem => gem.collected).length;
-
-    ctx.fillStyle = "rgba(0, 50, 35, 0.75)";
-    roundedRect(15, 15, 190, 42, 10, "rgba(0, 50, 35, 0.75)");
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 16px Arial";
-    ctx.textAlign = "left";
-    ctx.fillText("Jade Gems: " + collected + " / " + gems.length, 28, 42);
+    drawEffects();
+    drawProgress();
 }
 
 function gameLoop() {
@@ -453,7 +437,7 @@ function gameLoop() {
 
     updatePlayer();
     collectGems();
-    updateParticles();
+    updateEffects();
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawGame();
@@ -463,10 +447,12 @@ function gameLoop() {
 
 function startGame() {
     score = 0;
+
     player.x = 450;
     player.y = 390;
-    animationFrame = 0;
+
     particles = [];
+    scorePopups = [];
     message = "";
     messageTimer = 0;
 
@@ -476,7 +462,10 @@ function startGame() {
     gameStarted = true;
 
     const overlay = document.getElementById("startScreen");
-    if (overlay) overlay.style.display = "none";
+
+    if (overlay) {
+        overlay.style.display = "none";
+    }
 
     gameLoop();
 }
@@ -488,9 +477,7 @@ if (startButton) {
 document.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
 
-    if (
-        ["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)
-    ) {
+    if (key.startsWith("arrow") || key === " ") {
         event.preventDefault();
     }
 
@@ -502,12 +489,9 @@ document.addEventListener("keyup", event => {
 });
 
 window.addEventListener("blur", () => {
-    Object.keys(keys).forEach(key => {
-        keys[key] = false;
-    });
+    Object.keys(keys).forEach(key => keys[key] = false);
 });
 
-// Initial screen
 createGems();
 updateHUD();
 drawGame();

@@ -4,59 +4,183 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jade Bimetallic Adventure</title>
+
+    <title>G1275 - Jade Bimetallic Adventure</title>
+
     <link rel="stylesheet" href="style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
+
 <body>
 
-<main class="game-container">
+    <main class="main-container">
 
-    <header class="game-header">
-        <h1>JADE BIMETALLIC</h1>
-        <p>Imperial Terrace Adventure</p>
-    </header>
+        <!-- Game Heading -->
+        <header class="game-header">
+            <div class="game-logo">💎</div>
 
-    <section class="game-info">
-        <div class="info-box">
-            <span>LEVEL</span>
-            <strong id="level">1</strong>
-        </div>
-        <div class="info-box">
-            <span>SCORE</span>
-            <strong id="score">0</strong>
-        </div>
-        <div class="info-box">
-            <span>LIVES</span>
-            <strong id="lives">3</strong>
-        </div>
-        <div class="info-box">
-            <span>TIME</span>
-            <strong id="timer">60</strong>
-        </div>
-    </section>
+            <h1>JADE BIMETALLIC ADVENTURE</h1>
 
-    <section class="game-screen">
-        <canvas id="gameCanvas" width="900" height="500"></canvas>
+            <p>Explore the Imperial Garden and collect magical jade gems!</p>
+        </header>
 
-        <div class="start-screen" id="startScreen">
-            <h2>Welcome to Jade Garden</h2>
-            <p>Explore the Imperial Terrace and discover its secrets.</p>
-            <button id="startButton">START GAME</button>
-        </div>
-    </section>
 
-    <section class="instructions">
-        <h3>Game Controls</h3>
-        <p>Use Arrow Keys or W, A, S, D to move.</p>
-        <p>Collect Jade Tokens and activate the thermal latches.</p>
-    </section>
+        <!-- Score and Game Information -->
+        <section class="game-dashboard">
 
-    <footer>
-        <p>G1275 | Jade Bimetallic Adventure</p>
-    </footer>
+            <div class="dashboard-card">
+                <span>🏆 SCORE</span>
+                <strong id="score">0</strong>
+            </div>
 
-</main>
+            <div class="dashboard-card">
+                <span>⭐ HIGH SCORE</span>
+                <strong id="highScore">0</strong>
+            </div>
 
-<script src="script.js"></script>
+            <div class="dashboard-card">
+                <span>❤️ LIVES</span>
+                <strong id="lives">3</strong>
+            </div>
+
+            <div class="dashboard-card">
+                <span>🎮 LEVEL</span>
+                <strong id="level">1</strong>
+            </div>
+
+            <div class="dashboard-card">
+                <span>⏱️ TIME</span>
+                <strong id="timer">60</strong>
+            </div>
+
+        </section>
+
+
+        <!-- Main Game Area -->
+        <section class="game-section">
+
+            <div class="game-topbar">
+                <span>🌿 Imperial Jade Garden</span>
+                <span class="game-status">● READY TO PLAY</span>
+            </div>
+
+            <div class="canvas-container">
+
+                <canvas
+                    id="gameCanvas"
+                    width="900"
+                    height="500">
+                </canvas>
+
+
+                <!-- Start Screen -->
+                <div class="start-screen" id="startScreen">
+
+                    <div class="start-content">
+
+                        <div class="start-icon">💎</div>
+
+                        <h2>Welcome, Explorer!</h2>
+
+                        <p>
+                            Enter the beautiful Imperial Jade Garden,
+                            collect magical gems and discover its secrets.
+                        </p>
+
+                        <button id="startButton" type="button">
+                            ▶ START ADVENTURE
+                        </button>
+
+                        <div class="start-note">
+                            Get ready for your adventure!
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Game Instructions -->
+        <section class="instructions-section">
+
+            <h2>🎮 How to Play</h2>
+
+            <div class="instructions-grid">
+
+                <div class="instruction-card">
+                    <div class="instruction-icon">⬅️</div>
+                    <h3>Move Left</h3>
+                    <p>Press the LEFT arrow key or A.</p>
+                </div>
+
+                <div class="instruction-card">
+                    <div class="instruction-icon">➡️</div>
+                    <h3>Move Right</h3>
+                    <p>Press the RIGHT arrow key or D.</p>
+                </div>
+
+                <div class="instruction-card">
+                    <div class="instruction-icon">⬆️</div>
+                    <h3>Move Up</h3>
+                    <p>Press the UP arrow key or W.</p>
+                </div>
+
+                <div class="instruction-card">
+                    <div class="instruction-icon">⬇️</div>
+                    <h3>Move Down</h3>
+                    <p>Press the DOWN arrow key or S.</p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Scoring Information -->
+        <section class="scoring-section">
+
+            <h2>🏆 Reward System</h2>
+
+            <div class="reward-list">
+
+                <div class="reward-item">
+                    <span>💎 Collect one Jade Gem</span>
+                    <strong>+100 Points</strong>
+                </div>
+
+                <div class="reward-item">
+                    <span>🔐 Activate a Circuit Latch</span>
+                    <strong>+250 Points</strong>
+                </div>
+
+                <div class="reward-item">
+                    <span>🏰 Complete a Level</span>
+                    <strong>+500 Points</strong>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Footer -->
+        <footer class="game-footer">
+            <p>G1275 - Jade Bimetallic Adventure</p>
+            <span>Developed using HTML, CSS, JavaScript and HTML5 Canvas</span>
+        </footer>
+
+    </main>
+
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+
 </body>
 </html>
