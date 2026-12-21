@@ -1,593 +1,266 @@
-
 * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
 body {
-    font-family: Arial, sans-serif;
-    min-height: 100vh;
-    background: linear-gradient(135deg, #102e26, #1b5742, #102e26);
-    color: white;
-    display: flex;
-    justify-content: center;
-    padding: 25px 15px;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #092e25, #164d3a, #09251e);
+  color: #f0fff4;
+  min-height: 100vh;
+  padding: 20px;
 }
 
-.game-container {
-    width: 100%;
-    max-width: 1000px;
-    text-align: center;
+.game-wrapper {
+  max-width: 1000px;
+  margin: auto;
+  text-align: center;
 }
 
-.game-header {
-    padding: 15px;
-    margin-bottom: 20px;
+header {
+  margin-bottom: 20px;
 }
 
-.game-header h1 {
-    color: #d9f5a5;
-    font-size: 36px;
-    letter-spacing: 3px;
+header h1 {
+  color: #a8f5ba;
+  font-size: 32px;
+  margin-bottom: 8px;
 }
 
-.game-header p {
-    color: #c4ddc9;
-    margin-top: 8px;
-    letter-spacing: 1px;
+header p {
+  color: #d2ead8;
 }
-
-.game-info {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    margin-bottom: 15px;
-}
-
-.info-box {
-    background: #174735;
-    border: 1px solid #8bbd80;
-    border-radius: 10px;
-    padding: 12px;
-}
-
-.info-box span {
-    display: block;
-    font-size: 12px;
-    color: #b9d8b9;
-    margin-bottom: 6px;
-}
-
-.info-box strong {
-    font-size: 23px;
-    color: #e5f7b5;
-}
-
-.game-screen {
-    position: relative;
-    width: 100%;
-    background: #102c24;
-    border: 4px solid #a7ce76;
-    border-radius: 14px;
-    overflow: hidden;
-    box-shadow: 0 10px 30px #0008;
-}
-
-canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-.start-screen {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
-    background: #102e26d9;
-}
-
-.start-screen h2 {
-    color: #e2f6a9;
-    font-size: 30px;
-    margin-bottom: 15px;
-}
-
-.start-screen p {
-    color: #d5e8d0;
-    margin-bottom: 22px;
-}
-
-button {
-    background: linear-gradient(135deg, #d5ef8c, #8ebd55);
-    border: 2px solid #eaffc3;
-    padding: 13px 30px;
-    border-radius: 25px;
-    font-size: 16px;
-    font-weight: bold;
-    color: #183b27;
-    cursor: pointer;
-    transition: transform 0.2s, filter 0.2s;
-}
-
-button:hover {
-    transform: scale(1.06);
-    filter: brightness(1.1);
-}
-
-.instructions {
-    margin-top: 18px;
-    padding: 15px;
-    background: #174735;
-    border-radius: 10px;
-    line-height: 1.8;
-}
-
-.instructions h3 {
-    color: #d9f5a5;
-    margin-bottom: 5px;
-}
-
-footer {
-    margin-top: 20px;
-    color: #b9d8b9;
-    font-size: 13px;
-}
-
-@media (max-width: 600px) {
-    .game-header h1 {
-        font-size: 25px;
-    }
-
-    .game-info {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .start-screen h2 {
-        font-size: 21px;
-    }
-
-    .start-screen p {
-        font-size: 13px;
-    }
-}
-
-/* Phase 03 - Explorer Character */
-
-canvas {
-    image-rendering: auto;
-}
-
-.game-screen {
-    background: #a8d9db;
-}
-
-.start-screen {
-    z-index: 2;
-}
-
-.start-screen button {
-    box-shadow: 0 5px 15px #0005;
-}
-
-.info-box {
-    transition: transform 0.2s ease;
-}
-
-.info-box:hover {
-    transform: translateY(-3px);
-}
-
-/* Phase 04 - Player Movement */
-
-.game-screen {
-    user-select: none;
-}
-
-canvas {
-    touch-action: none;
-}
-
-.instructions p {
-    color: #d5e8d0;
-}
-
-/* Phase 05 - Stone Platforms */
-
-.game-screen {
-    border: 4px solid #a7ce76;
-    box-shadow:
-        0 10px 30px #0008,
-        inset 0 0 15px #d8edb4;
-}
-
-canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-.score-panel {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 15px;
-    flex-wrap: wrap;
-    margin: 10px auto;
-}
-
-.score-item {
-    background: linear-gradient(135deg, #075e4b, #15966b);
-    color: white;
-    padding: 10px 22px;
-    border: 2px solid #a8e6c5;
-    border-radius: 12px;
-    min-width: 110px;
-    text-align: center;
-    box-shadow: 0 4px 12px rgba(0, 50, 30, 0.2);
-}
-
-.score-item span {
-    display: block;
-    font-size: 11px;
-    letter-spacing: 1px;
-    margin-bottom: 5px;
-}
-
-.score-item strong {
-    font-size: 22px;
-}
-
-.score-pop {
-    animation: scorePop 0.3s ease;
-}
-
-@keyframes scorePop {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.3); }
-    100% { transform: scale(1); }
-}
-
 
 .game-dashboard {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin: 20px 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 15px;
 }
 
 .dashboard-card {
-    min-width: 110px;
-    padding: 12px 18px;
-    text-align: center;
-    color: white;
-    background: linear-gradient(135deg, #075e4b, #15966b);
-    border: 2px solid #a8e6c5;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 50, 30, 0.2);
+  background: rgba(4, 35, 25, 0.9);
+  border: 1px solid #64c98c;
+  border-radius: 12px;
+  padding: 12px 5px;
+  box-shadow: 0 4px 12px #0005;
 }
 
 .dashboard-card span {
-    display: block;
-    font-size: 11px;
-    margin-bottom: 6px;
+  display: block;
+  color: #b8d9c1;
+  font-size: 13px;
+  margin-bottom: 5px;
 }
 
 .dashboard-card strong {
-    font-size: 23px;
+  color: #a8f5ba;
+  font-size: 22px;
 }
 
 .canvas-container {
-    position: relative;
-    width: 100%;
-    max-width: 900px;
-    margin: auto;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  border: 4px solid #8cdaa3;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px #0008;
+  background: #183e2b;
 }
 
 #gameCanvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 10px;
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .start-screen {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 35, 25, 0.78);
-    border-radius: 10px;
-    text-align: center;
-    padding: 20px;
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 20, 12, 0.82);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2;
 }
 
 .start-content {
-    max-width: 430px;
-    color: white;
-}
-
-.start-icon {
-    font-size: 55px;
-    margin-bottom: 10px;
+  padding: 30px;
+  max-width: 90%;
 }
 
 .start-content h2 {
-    font-size: 30px;
-    margin: 10px 0;
+  font-size: 35px;
+  color: #a8f5ba;
+  margin-bottom: 15px;
 }
 
 .start-content p {
-    line-height: 1.6;
+  margin-bottom: 20px;
+  line-height: 1.5;
 }
 
-#startButton {
-    border: none;
-    background: #d7b84f;
-    color: #163c2a;
-    font-size: 15px;
-    font-weight: 700;
-    padding: 14px 25px;
-    border-radius: 30px;
-    cursor: pointer;
-    margin-top: 15px;
+button {
+  border: none;
+  background: linear-gradient(135deg, #3cae69, #147343);
+  color: white;
+  padding: 13px 25px;
+  font-size: 17px;
+  font-weight: bold;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: 0.2s;
 }
 
-#startButton:hover {
-    background: #f5d875;
-    transform: scale(1.04);
+button:hover {
+  transform: scale(1.05);
+  background: #55c982;
 }
 
-.start-note {
-    margin-top: 15px;
-    font-size: 12px;
-    opacity: 0.8;
+.thermal-panel,
+.instructions,
+.latch-status {
+  background: rgba(4, 35, 25, 0.9);
+  border: 1px solid #64c98c;
+  border-radius: 12px;
+  margin-top: 18px;
+  padding: 18px;
+  text-align: left;
 }
 
-.game-topbar {
-    display: flex;
-    justify-content: space-between;
-    padding: 12px;
-    background: #075e4b;
-    color: white;
-    border-radius: 10px 10px 0 0;
+.thermal-panel h2,
+.instructions h2,
+.latch-status h2 {
+  color: #a8f5ba;
+  margin-bottom: 12px;
 }
 
-.game-status {
-    color: #baffd5;
-    font-size: 12px;
+.temperature-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
-.instructions-section,
-.scoring-section {
-    margin-top: 25px;
-    padding: 20px;
-    background: #f0f8ef;
-    border-radius: 15px;
+#heatValue {
+  color: #ffd66b;
+  font-size: 22px;
 }
 
-.instructions-section h2,
-.scoring-section h2 {
-    color: #075e4b;
-    text-align: center;
-}
-
-.instructions-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-}
-
-.instruction-card {
-    background: white;
-    border-radius: 12px;
-    padding: 15px;
-    text-align: center;
-    box-shadow: 0 3px 10px rgba(0, 50, 30, 0.08);
-}
-
-.instruction-icon {
-    font-size: 27px;
-}
-
-.instruction-card h3 {
-    color: #087f62;
-    font-size: 15px;
-}
-
-.instruction-card p {
-    font-size: 12px;
-}
-
-.reward-list {
-    max-width: 550px;
-    margin: auto;
-}
-
-.reward-item {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 13px;
-    margin: 8px 0;
-    background: white;
-    border-radius: 9px;
-}
-
-.reward-item strong {
-    color: #087f62;
-    white-space: nowrap;
-}
-
-.game-footer {
-    text-align: center;
-    margin-top: 25px;
-    padding: 20px;
-    color: #075e4b;
-}
-
-.game-footer span {
-    font-size: 12px;
-}
-
-@media (max-width: 650px) {
-    .instructions-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .dashboard-card {
-        min-width: 90px;
-        padding: 10px;
-    }
-
-    .game-topbar {
-        font-size: 12px;
-    }
-
-    .reward-item {
-        font-size: 12px;
-    }
-}
-
-.thermal-panel {
-    margin-top: 25px;
-    padding: 22px;
-    background: linear-gradient(135deg, #e5f8ed, #f5fff7);
-    border: 2px solid #9bd8b4;
-    border-radius: 16px;
-    box-shadow: 0 5px 15px rgba(0, 70, 40, 0.08);
-}
-
-.thermal-panel h2 {
-    text-align: center;
-    color: #075e4b;
-    margin-top: 0;
-}
-
-.thermal-description {
-    text-align: center;
-    color: #486b59;
-    font-size: 14px;
-}
-
-.temperature-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 20px 0 10px;
-    color: #075e4b;
-    font-weight: 600;
-}
-
-.temperature-heading strong {
-    font-size: 24px;
+#stripStatus {
+  color: #c8e9d1;
 }
 
 .temperature-track {
-    width: 100%;
-    height: 20px;
-    background: #d6e7db;
-    border-radius: 20px;
-    overflow: hidden;
-    border: 1px solid #a4cbb1;
+  width: 100%;
+  height: 15px;
+  background: #263b32;
+  border-radius: 20px;
+  overflow: hidden;
 }
 
-.temperature-fill {
-    width: 20%;
-    height: 100%;
-    background: #24a66a;
-    border-radius: 20px;
-    transition: width 0.12s linear, background 0.2s;
+#heatFill {
+  width: 20%;
+  height: 100%;
+  background: linear-gradient(90deg, #44bd78, #f4d35e, #ef704e);
+  border-radius: 20px;
+  transition: width 0.1s linear;
 }
 
 .temperature-labels {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-    color: #52715e;
-    margin-top: 5px;
+  display: flex;
+  justify-content: space-between;
+  color: #b8d9c1;
+  font-size: 12px;
+  margin-top: 5px;
 }
 
-.strip-display {
-    margin-top: 20px;
-    padding: 15px;
-    text-align: center;
-    background: white;
-    border-radius: 12px;
-}
-
-.strip-label {
-    color: #486b59;
-    font-size: 13px;
-}
-
-.strip-status {
-    color: #087f62;
-    font-size: 18px;
-    font-weight: 700;
-    margin: 5px 0 15px;
+.strip-area {
+  margin: 20px auto 10px;
+  height: 65px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  perspective: 200px;
 }
 
 .strip-visual {
-    height: 55px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
+  display: flex;
+  width: 180px;
+  height: 18px;
+  transform: rotate(-5deg);
+  transition: transform 0.15s;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: 0 5px 10px #0006;
 }
 
-.bimetal-strip {
-    width: 180px;
-    height: 13px;
-    position: relative;
-    border-radius: 10px;
-    background: linear-gradient(
-        to bottom,
-        #e8c45b 0%,
-        #e8c45b 45%,
-        #778b9c 45%,
-        #778b9c 100%
-    );
-    transform-origin: center;
-    transition: transform 0.15s ease;
-    box-shadow: 0 3px 7px rgba(0, 0, 0, 0.15);
+.strip-visual span {
+  flex: 1;
+  height: 100%;
 }
 
-.heat-instructions {
-    display: flex;
-    justify-content: space-around;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 18px;
-    color: #075e4b;
-    font-size: 13px;
-    font-weight: 600;
+.strip-visual span:first-child {
+  background: #c5b18a;
 }
 
-.space-instruction {
-    text-align: center;
-    font-weight: 600;
-    color: #087f62;
-    margin-top: 18px;
+.strip-visual span:last-child {
+  background: #a7d7bc;
 }
 
-@media (max-width: 600px) {
-    .thermal-panel {
-        padding: 15px;
-    }
+.thermal-panel p {
+  color: #c8e9d1;
+  margin-top: 8px;
+}
 
-    .temperature-heading strong {
-        font-size: 20px;
-    }
+.instructions ul {
+  padding-left: 22px;
+  line-height: 1.9;
+  color: #d7eee0;
+}
 
-    .heat-instructions {
-        flex-direction: column;
-        align-items: center;
-    }
+.latch-status p {
+  margin: 8px 0;
+  color: #d7eee0;
+}
+
+#gameMessage {
+  color: #ffe58a;
+  font-weight: bold;
+  min-height: 22px;
+}
+
+footer {
+  color: #a9cdb4;
+  margin-top: 20px;
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  body {
+    padding: 10px;
+  }
+
+  header h1 {
+    font-size: 24px;
+  }
+
+  .game-dashboard {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .dashboard-card strong {
+    font-size: 18px;
+  }
+
+  .start-content h2 {
+    font-size: 25px;
+  }
+
+  .thermal-panel,
+  .instructions,
+  .latch-status {
+    padding: 13px;
+  }
 }

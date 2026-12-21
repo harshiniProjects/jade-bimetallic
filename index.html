@@ -1,153 +1,100 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>G1275 - Jade Bimetallic Adventure</title>
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>G1275 - Jade Bimetallic Adventure</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="main-container">
-
-    <header class="game-header">
-        <div class="game-logo">💎</div>
-        <h1>JADE BIMETALLIC ADVENTURE</h1>
-        <p>Explore the Imperial Garden and discover the power of heat!</p>
+  <main class="game-wrapper">
+    <header>
+      <h1>💚 Jade Bimetallic Adventure</h1>
+      <p>Explore the Imperial Garden and unlock the Jade Gate!</p>
     </header>
 
     <section class="game-dashboard">
-        <div class="dashboard-card">
-            <span>🏆 SCORE</span>
-            <strong id="score">0</strong>
-        </div>
-        <div class="dashboard-card">
-            <span>⭐ HIGH SCORE</span>
-            <strong id="highScore">0</strong>
-        </div>
-        <div class="dashboard-card">
-            <span>❤️ LIVES</span>
-            <strong id="lives">3</strong>
-        </div>
-        <div class="dashboard-card">
-            <span>🎮 LEVEL</span>
-            <strong id="level">1</strong>
-        </div>
-        <div class="dashboard-card">
-            <span>⏱️ TIME</span>
-            <strong id="timer">60</strong>
-        </div>
+      <div class="dashboard-card">
+        <span>Score</span>
+        <strong id="score">0</strong>
+      </div>
+      <div class="dashboard-card">
+        <span>High Score</span>
+        <strong id="highScore">0</strong>
+      </div>
+      <div class="dashboard-card">
+        <span>Lives</span>
+        <strong id="lives">3</strong>
+      </div>
+      <div class="dashboard-card">
+        <span>Level</span>
+        <strong id="level">1</strong>
+      </div>
+      <div class="dashboard-card">
+        <span>Time</span>
+        <strong id="timer">60</strong>
+      </div>
     </section>
 
-    <section class="game-section">
-        <div class="game-topbar">
-            <span>🌿 Imperial Jade Garden</span>
-            <span class="game-status">● READY TO PLAY</span>
-        </div>
+    <section class="canvas-container">
+      <canvas id="gameCanvas" width="900" height="500"></canvas>
 
-        <div class="canvas-container">
-            <canvas id="gameCanvas" width="900" height="500"></canvas>
-
-            <div class="start-screen" id="startScreen">
-                <div class="start-content">
-                    <div class="start-icon">💎</div>
-                    <h2>Welcome, Explorer!</h2>
-                    <p>Collect jade gems and learn to control the bimetallic thermal strip.</p>
-                    <button id="startButton" type="button">▶ START ADVENTURE</button>
-                    <div class="start-note">Your adventure begins now!</div>
-                </div>
-            </div>
+      <div class="start-screen" id="startScreen">
+        <div class="start-content">
+          <h2>Jade Adventure</h2>
+          <p>Activate both circuit latches to open the Jade Gate.</p>
+          <button id="startButton">Start Adventure</button>
         </div>
+      </div>
     </section>
 
-    <!-- Thermal Strip Panel -->
     <section class="thermal-panel">
-        <h2>🌡️ Bimetallic Thermal Strip</h2>
-        <p class="thermal-description">
-            Hold SPACE to heat the strip. Release SPACE to let it cool.
-        </p>
-
-        <div class="temperature-heading">
-            <span>Current Temperature</span>
-            <strong><span id="heatValue">20</span>°C</strong>
+      <h2>🌡️ Bimetallic Thermal Strip</h2>
+      <div class="temperature-row">
+        <strong id="heatValue">20°C</strong>
+        <span id="stripStatus">Strip is cooling</span>
+      </div>
+      <div class="temperature-track">
+        <div id="heatFill"></div>
+      </div>
+      <div class="temperature-labels">
+        <span>0°C</span>
+        <span>50°C</span>
+        <span>100°C</span>
+      </div>
+      <div class="strip-area">
+        <div class="strip-visual" id="bimetalStrip">
+          <span></span>
+          <span></span>
         </div>
-
-        <div class="temperature-track">
-            <div id="heatFill" class="temperature-fill"></div>
-        </div>
-
-        <div class="temperature-labels">
-            <span>0°C</span>
-            <span>50°C</span>
-            <span>100°C</span>
-        </div>
-
-        <div class="strip-display">
-            <div class="strip-label">Strip condition</div>
-            <div id="stripStatus" class="strip-status">Normal</div>
-            <div class="strip-visual">
-                <div id="bimetalStrip" class="bimetal-strip"></div>
-            </div>
-        </div>
-
-        <div class="heat-instructions">
-            <span>🔥 Hold SPACE – Heat</span>
-            <span>❄️ Release SPACE – Cool</span>
-        </div>
+      </div>
+      <p>Hold SPACE to heat the strip. Release SPACE to cool it.</p>
     </section>
 
-    <section class="instructions-section">
-        <h2>🎮 How to Play</h2>
-        <div class="instructions-grid">
-            <div class="instruction-card">
-                <div class="instruction-icon">⬅️</div>
-                <h3>Move Left</h3>
-                <p>Arrow Left or A</p>
-            </div>
-            <div class="instruction-card">
-                <div class="instruction-icon">➡️</div>
-                <h3>Move Right</h3>
-                <p>Arrow Right or D</p>
-            </div>
-            <div class="instruction-card">
-                <div class="instruction-icon">⬆️</div>
-                <h3>Move Up</h3>
-                <p>Arrow Up or W</p>
-            </div>
-            <div class="instruction-card">
-                <div class="instruction-icon">⬇️</div>
-                <h3>Move Down</h3>
-                <p>Arrow Down or S</p>
-            </div>
-        </div>
-        <p class="space-instruction">🌡️ Hold SPACE to heat the bimetallic strip.</p>
+    <section class="instructions">
+      <h2>🎮 How to Play</h2>
+      <ul>
+        <li>Use Arrow Keys or WASD to move.</li>
+        <li>Collect glowing jade gems to earn points.</li>
+        <li>Hold SPACE to heat the bimetallic strip.</li>
+        <li>Move near a circuit latch and press E to activate it.</li>
+        <li>Activate both latches to open the Jade Gate.</li>
+      </ul>
     </section>
 
-    <section class="scoring-section">
-        <h2>🏆 Reward System</h2>
-        <div class="reward-list">
-            <div class="reward-item">
-                <span>💎 Collect one Jade Gem</span>
-                <strong>+100 Points</strong>
-            </div>
-            <div class="reward-item">
-                <span>🔐 Activate a Circuit Latch</span>
-                <strong>+250 Points</strong>
-            </div>
-            <div class="reward-item">
-                <span>🏰 Complete a Level</span>
-                <strong>+500 Points</strong>
-            </div>
-        </div>
+    <section class="latch-status">
+      <h2>⚡ Circuit Status</h2>
+      <p id="latchOneStatus">Latch 1: Inactive</p>
+      <p id="latchTwoStatus">Latch 2: Inactive</p>
+      <p id="gateStatus">Jade Gate: Locked</p>
+      <p id="gameMessage">Explore the garden!</p>
     </section>
 
-    <footer class="game-footer">
-        <p>G1275 - Jade Bimetallic Adventure</p>
-        <span>Developed using HTML, CSS, JavaScript and HTML5 Canvas</span>
+    <footer>
+      <p>G1275 | Jade Bimetallic Adventure | Phase 09</p>
     </footer>
+  </main>
 
-</main>
-<script src="script.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

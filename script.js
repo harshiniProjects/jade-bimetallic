@@ -1,530 +1,805 @@
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const startButton = document.getElementById("startButton");
+const scoreElement = document.getElementById("score");
+const highScoreElement = document.getElementById("highScore");
+const livesElement = document.getElementById("lives");
+const levelElement = document.getElementById("level");
+const timerElement = document.getElementById("timer");
 
-const scoreDisplay = document.getElementById("score");
-const highScoreDisplay = document.getElementById("highScore");
-const heatValueDisplay = document.getElementById("heatValue");
+const heatValue = document.getElementById("heatValue");
 const heatFill = document.getElementById("heatFill");
 const stripStatus = document.getElementById("stripStatus");
 const bimetalStrip = document.getElementById("bimetalStrip");
 
+const latchOneStatus = document.getElementById("latchOneStatus");
+const latchTwoStatus = document.getElementById("latchTwoStatus");
+const gateStatus = document.getElementById("gateStatus");
+const gameMessage = document.getElementById("gameMessage");
+
+const startScreen = document.getElementById("startScreen");
+const startButton = document.getElementById("startButton");
+
 let score = 0;
 let highScore = Number(sessionStorage.getItem("jadeHighScore")) || 0;
-let gameStarted = false;
-let animationFrame = 0;
+let lives = 3;
+let level = 1;
+let timeLeft = 60;
 
 let temperature = 20;
 let heating = false;
+let gameRunning = false;
+let animationFrame = 0;
+let lastTime = 0;
+let timerInterval = null;
 
-const keys = {};
-
-const player = {
-    x: 450,
-    y: 390,
-    speed: 3.5,
-    walking: false
-};
-
-const platforms = [
-    { x: 85, y: 350, w: 125, h: 22 },
-    { x: 245, y: 320, w: 120, h: 22 },
-    { x: 410, y: 345, w: 125, h: 22 },
-    { x: 575, y: 310, w: 120, h: 22 },
-    { x: 730, y: 350, w: 110, h: 22 }
-];
+let keys = {};
+let particles = [];
+let floatingTexts = [];
 
 let gems = [];
-let particles = [];
-let scorePopups = [];
-let message = "";
-let messageTimer = 0;
+let collectedGems = 0;
 
-function createGems() {
-    gems = [
-        { x: 130, y: 405, collected: false },
-        { x: 285, y: 375, collected: false },
-        { x: 460, y: 415, collected: false },
-        { x: 625, y: 375, collected: false },
-        { x: 790, y: 410, collected: false }
-    ];
+let latches = [
+  { x: 240, y: 395, activated: false, number: 1 },
+  { x: 660, y: 395, activated: false, number: 2 }
+];
+
+const gate = {
+  x: 405,
+  y: 265,
+  width: 90,
+  height: 115
+};
+
+const player = {
+  x: 450,
+  y: 420,
+  width: 32,
+  height: 45,
+  speed: 3.5,
+  walking: false,
+  direction: 1
+};
+
+function resetGems() {
+  gems = [
+    { x: 130, y: 410, collected: false },
+    { x: 285, y: 375, collected: false },
+    { x: 460, y: 420, collected: false },
+    { x: 625, y: 375, collected: false },
+    { x: 790, y: 410, collected: false }
+  ];
+
+  collectedGems = 0;
 }
 
 function updateHUD() {
-    scoreDisplay.textContent = score;
-    highScoreDisplay.textContent = highScore;
-    document.getElementById("lives").textContent = "3";
-    document.getElementById("level").textContent = "1";
-    document.getElementById("timer").textContent = "60";
+  scoreElement.textContent = score;
+  highScoreElement.textContent = highScore;
+  livesElement.textContent = lives;
+  levelElement.textContent = level;
+  timerElement.textContent = timeLeft;
 }
 
-function addPoints(points, x, y, reason) {
-    score += points;
+function addPoints(points, x, y, message) {
+  score += points;
 
-    if (score > highScore) {
-        highScore = score;
-        sessionStorage.setItem("jadeHighScore", highScore);
-    }
+  if (score > highScore) {
+    highScore = score;
+    sessionStorage.setItem("jadeHighScore", highScore);
+  }
 
-    scorePopups.push({
-        x, y,
-        text: "+" + points,
-        life: 55
+  floatingTexts.push({
+    x,
+    y,
+    text: message,
+    life: 70
+  });
+
+  updateHUD();
+}
+
+function createParticles(x, y, amount, color) {
+  for (let i = 0; i < amount; i++) {
+    particles.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 4,
+      vy: (Math.random() - 0.5) * 4,
+      size: Math.random() * 4 + 2,
+      life: 35,
+      color
     });
-
-    message = reason;
-    messageTimer = 50;
-
-    updateHUD();
+  }
 }
 
-function roundedRect(x, y, w, h, r, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-    ctx.fill();
+// ---------------- BACKGROUND ----------------
+
+function drawBackground() {
+  const sky = ctx.createLinearGradient(0, 0, 0, 500);
+  sky.addColorStop(0, "#72b8c4");
+  sky.addColorStop(0.55, "#b9d9b3");
+  sky.addColorStop(1, "#376f45");
+
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 900, 500);
+
+  // Sun
+  ctx.fillStyle = "#ffe69a";
+  ctx.beginPath();
+  ctx.arc(750, 75, 38, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Clouds
+  drawCloud(120, 80);
+  drawCloud(380, 65);
+  drawCloud(590, 115);
+
+  // Mountains
+  ctx.fillStyle = "#729b83";
+  ctx.beginPath();
+  ctx.moveTo(0, 250);
+  ctx.lineTo(150, 100);
+  ctx.lineTo(300, 250);
+  ctx.lineTo(450, 120);
+  ctx.lineTo(620, 250);
+  ctx.lineTo(760, 110);
+  ctx.lineTo(900, 250);
+  ctx.lineTo(900, 500);
+  ctx.lineTo(0, 500);
+  ctx.fill();
+
+  // Palace
+  drawPalace();
+
+  // Ground
+  ctx.fillStyle = "#397747";
+  ctx.fillRect(0, 300, 900, 200);
+
+  ctx.fillStyle = "#578c50";
+  ctx.fillRect(0, 310, 900, 10);
+
+  // Garden pathway
+  ctx.fillStyle = "#b9a77e";
+  ctx.beginPath();
+  ctx.moveTo(300, 500);
+  ctx.lineTo(380, 300);
+  ctx.lineTo(520, 300);
+  ctx.lineTo(600, 500);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#d7c69d";
+
+  for (let i = 0; i < 5; i++) {
+    ctx.fillRect(350 + i * 25, 350 + i * 28, 100, 5);
+  }
+
+  drawGardenTrees();
 }
 
 function drawCloud(x, y) {
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.beginPath();
-    ctx.arc(x, y, 22, 0, Math.PI * 2);
-    ctx.arc(x + 25, y - 10, 28, 0, Math.PI * 2);
-    ctx.arc(x + 52, y, 21, 0, Math.PI * 2);
-    ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+
+  ctx.beginPath();
+  ctx.arc(x, y, 20, 0, Math.PI * 2);
+  ctx.arc(x + 25, y - 10, 25, 0, Math.PI * 2);
+  ctx.arc(x + 50, y, 20, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawPalace() {
-    roundedRect(335, 165, 230, 125, 8, "#f3d7a1");
+  ctx.fillStyle = "#e7d7a8";
+  ctx.fillRect(315, 185, 270, 125);
 
-    ctx.fillStyle = "#087f62";
-    ctx.beginPath();
-    ctx.moveTo(310, 170);
-    ctx.lineTo(450, 105);
-    ctx.lineTo(590, 170);
-    ctx.closePath();
-    ctx.fill();
+  ctx.fillStyle = "#a84f3c";
+  ctx.fillRect(335, 215, 230, 95);
 
-    ctx.fillStyle = "#075e4b";
-    ctx.fillRect(325, 165, 250, 12);
+  // Palace roof
+  ctx.fillStyle = "#245d43";
+  ctx.beginPath();
+  ctx.moveTo(285, 190);
+  ctx.lineTo(450, 110);
+  ctx.lineTo(615, 190);
+  ctx.closePath();
+  ctx.fill();
 
-    for (let x = 365; x <= 535; x += 55) {
-        roundedRect(x, 185, 15, 105, 3, "#fff0c9");
-    }
+  ctx.fillStyle = "#d8b96a";
+  ctx.fillRect(310, 185, 280, 9);
 
-    roundedRect(425, 215, 50, 75, 5, "#75452c");
-    roundedRect(350, 195, 25, 30, 4, "#8ed9df");
-    roundedRect(525, 195, 25, 30, 4, "#8ed9df");
+  // Palace columns
+  for (let x = 355; x <= 545; x += 47) {
+    ctx.fillStyle = "#f2d9a1";
+    ctx.fillRect(x, 220, 15, 90);
+  }
+
+  // Palace windows
+  ctx.fillStyle = "#183b32";
+
+  for (let x = 375; x <= 520; x += 48) {
+    ctx.fillRect(x, 230, 22, 35);
+  }
 }
 
-function drawTree(x, y) {
-    ctx.fillStyle = "#80502e";
-    ctx.fillRect(x - 8, y, 16, 65);
+function drawGardenTrees() {
+  for (let x of [65, 180, 720, 835]) {
+    ctx.fillStyle = "#65472d";
+    ctx.fillRect(x, 230, 18, 100);
 
-    ctx.fillStyle = "#26794b";
+    ctx.fillStyle = "#1e693e";
     ctx.beginPath();
-    ctx.arc(x, y - 15, 32, 0, Math.PI * 2);
+    ctx.arc(x + 8, 220, 40, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#43a765";
+    ctx.fillStyle = "#368b50";
     ctx.beginPath();
-    ctx.arc(x - 15, y - 30, 20, 0, Math.PI * 2);
-    ctx.arc(x + 15, y - 28, 21, 0, Math.PI * 2);
+    ctx.arc(x - 10, 205, 25, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Flowers
+  for (let i = 0; i < 20; i++) {
+    const x = (i * 47 + 20) % 900;
+    const y = 310 + (i % 4) * 35;
+
+    ctx.fillStyle = i % 2 ? "#ffdc82" : "#f7a9bc";
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
+
+// ---------------- PLATFORMS ----------------
+
+const platforms = [
+  { x: 85, y: 350, w: 125, h: 22 },
+  { x: 245, y: 320, w: 120, h: 22 },
+  { x: 410, y: 345, w: 125, h: 22 },
+  { x: 575, y: 310, w: 120, h: 22 },
+  { x: 730, y: 350, w: 110, h: 22 }
+];
 
 function drawPlatforms() {
-    platforms.forEach(p => {
-        roundedRect(p.x + 4, p.y + 8, p.w, p.h, 7, "rgba(0,0,0,0.18)");
-        roundedRect(p.x, p.y, p.w, p.h, 7, "#b9b9a8");
-        roundedRect(p.x + 5, p.y + 3, p.w - 10, 5, 3, "#e5e5d3");
+  platforms.forEach(p => {
+    ctx.fillStyle = "#514c3d";
+    ctx.fillRect(p.x, p.y + 8, p.w, p.h);
 
-        ctx.fillStyle = "#5c9b5d";
-        ctx.fillRect(p.x + 15, p.y + 16, 22, 4);
-    });
+    ctx.fillStyle = "#b7ad8b";
+    ctx.fillRect(p.x, p.y, p.w, 12);
+
+    ctx.fillStyle = "#d5c9a3";
+    ctx.fillRect(p.x + 5, p.y + 2, p.w - 10, 3);
+
+    ctx.fillStyle = "#547b45";
+    ctx.fillRect(p.x + 15, p.y + 12, 20, 3);
+  });
 }
 
-function drawBackground() {
-    const sky = ctx.createLinearGradient(0, 0, 0, 500);
-    sky.addColorStop(0, "#9be7ed");
-    sky.addColorStop(1, "#e3f8d5");
+// ---------------- JADE GEMS ----------------
 
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 900, 500);
-
-    ctx.fillStyle = "#ffe58a";
-    ctx.beginPath();
-    ctx.arc(760, 85, 42, 0, Math.PI * 2);
-    ctx.fill();
-
-    drawCloud(140, 85);
-    drawCloud(430, 65);
-    drawCloud(610, 125);
-
-    ctx.fillStyle = "#8ac5a1";
-    ctx.beginPath();
-    ctx.moveTo(0, 280);
-    ctx.lineTo(170, 110);
-    ctx.lineTo(340, 280);
-    ctx.lineTo(480, 135);
-    ctx.lineTo(650, 280);
-    ctx.lineTo(790, 120);
-    ctx.lineTo(900, 260);
-    ctx.lineTo(900, 500);
-    ctx.lineTo(0, 500);
-    ctx.fill();
-
-    drawPalace();
-
-    drawTree(55, 300);
-    drawTree(845, 300);
-    drawTree(760, 285);
-    drawTree(155, 285);
-
-    ctx.fillStyle = "#4c9b5d";
-    ctx.fillRect(0, 300, 900, 200);
-
-    ctx.fillStyle = "#75b96a";
-    ctx.fillRect(0, 300, 900, 18);
-
-    ctx.fillStyle = "#b7a68b";
-    ctx.fillRect(0, 430, 900, 30);
-
-    drawPlatforms();
-}
-
-function drawPlayer() {
-    ctx.save();
-    ctx.translate(player.x, player.y);
-
-    const swing = player.walking
-        ? Math.sin(animationFrame * 0.18) * 5
-        : Math.sin(animationFrame * 0.04) * 1.5;
-
-    ctx.fillStyle = "rgba(0,0,0,0.2)";
-    ctx.beginPath();
-    ctx.ellipse(0, 24, 22, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = "#384c38";
-    ctx.lineWidth = 7;
-    ctx.lineCap = "round";
-
-    ctx.beginPath();
-    ctx.moveTo(-7, 8);
-    ctx.lineTo(-9 + swing, 22);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(7, 8);
-    ctx.lineTo(9 - swing, 22);
-    ctx.stroke();
-
-    ctx.fillStyle = "#49352a";
-    ctx.fillRect(-17 + swing, 19, 15, 7);
-    ctx.fillRect(3 - swing, 19, 15, 7);
-
-    roundedRect(-15, -19, 30, 31, 8, "#2f9b62");
-    roundedRect(-22, -15, 10, 23, 4, "#9a6138");
-
-    ctx.strokeStyle = "#e5ae7c";
-    ctx.lineWidth = 6;
-
-    ctx.beginPath();
-    ctx.moveTo(-13, -12);
-    ctx.lineTo(-20 - swing, 3);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(13, -12);
-    ctx.lineTo(20 + swing, 3);
-    ctx.stroke();
-
-    ctx.fillStyle = "#e8b889";
-    ctx.beginPath();
-    ctx.arc(0, -29, 13, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#49301f";
-    ctx.beginPath();
-    ctx.arc(0, -35, 13, Math.PI, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#d8a843";
-    ctx.fillRect(-16, -43, 32, 5);
-    ctx.fillRect(-9, -52, 18, 10);
-
-    ctx.fillStyle = "#30251e";
-    ctx.beginPath();
-    ctx.arc(-5, -29, 1.5, 0, Math.PI * 2);
-    ctx.arc(5, -29, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-}
-
-function drawGem(gem) {
+function drawGems() {
+  gems.forEach((gem, index) => {
     if (gem.collected) return;
 
-    const pulse = 1 + Math.sin(animationFrame * 0.08 + gem.x) * 0.12;
+    const pulse = Math.sin(animationFrame * 0.08 + index) * 3;
 
     ctx.save();
-    ctx.translate(gem.x, gem.y);
-    ctx.scale(pulse, pulse);
+    ctx.translate(gem.x, gem.y + pulse);
 
-    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 25);
-    glow.addColorStop(0, "rgba(80,255,190,0.55)");
-    glow.addColorStop(1, "rgba(80,255,190,0)");
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "#7affb3";
 
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(0, 0, 25, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#00b982";
+    ctx.fillStyle = "#27d98b";
     ctx.beginPath();
     ctx.moveTo(0, -13);
-    ctx.lineTo(12, -4);
-    ctx.lineTo(8, 11);
-    ctx.lineTo(-8, 11);
-    ctx.lineTo(-12, -4);
+    ctx.lineTo(11, -4);
+    ctx.lineTo(8, 10);
+    ctx.lineTo(0, 15);
+    ctx.lineTo(-8, 10);
+    ctx.lineTo(-11, -4);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = "#aaffdf";
-    ctx.beginPath();
-    ctx.moveTo(0, -10);
-    ctx.lineTo(5, -3);
-    ctx.lineTo(0, 5);
-    ctx.lineTo(-4, -3);
-    ctx.closePath();
-    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#baffd6";
+    ctx.fillRect(-3, -8, 4, 7);
 
     ctx.restore();
+  });
 }
+
+function checkGemCollection() {
+  gems.forEach(gem => {
+    if (gem.collected) return;
+
+    const dx = player.x - gem.x;
+    const dy = player.y - gem.y;
+
+    if (Math.sqrt(dx * dx + dy * dy) < 27) {
+      gem.collected = true;
+      collectedGems++;
+
+      addPoints(100, gem.x, gem.y, "+100 JADE!");
+      createParticles(gem.x, gem.y, 15, "#7affb3");
+
+      gameMessage.textContent = "Great! You collected a Jade Gem!";
+    }
+  });
+}
+
+// ---------------- PLAYER ----------------
+
+function drawPlayer() {
+  ctx.save();
+  ctx.translate(player.x, player.y);
+
+  const walk = player.walking
+    ? Math.sin(animationFrame * 0.2) * 4
+    : Math.sin(animationFrame * 0.05) * 2;
+
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.beginPath();
+  ctx.ellipse(0, 22, 22, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legs
+  ctx.fillStyle = "#344d38";
+  ctx.fillRect(-10, 8 + walk, 8, 14);
+  ctx.fillRect(3, 8 - walk, 8, 14);
+
+  // Shoes
+  ctx.fillStyle = "#563b29";
+  ctx.fillRect(-13, 19 + walk, 12, 6);
+  ctx.fillRect(2, 19 - walk, 12, 6);
+
+  // Body
+  ctx.fillStyle = "#258a54";
+  ctx.fillRect(-13, -13, 26, 25);
+
+  // Backpack
+  ctx.fillStyle = "#a66a36";
+  ctx.fillRect(-18, -11, 7, 20);
+
+  // Arms
+  ctx.strokeStyle = "#eab58b";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(-12, -8);
+  ctx.lineTo(-19, 4 + walk);
+  ctx.moveTo(12, -8);
+  ctx.lineTo(19, 4 - walk);
+  ctx.stroke();
+
+  // Head
+  ctx.fillStyle = "#eab58b";
+  ctx.beginPath();
+  ctx.arc(0, -23, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair
+  ctx.fillStyle = "#493024";
+  ctx.beginPath();
+  ctx.arc(0, -27, 12, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  // Hat
+  ctx.fillStyle = "#b98a3f";
+  ctx.fillRect(-14, -35, 28, 5);
+  ctx.fillRect(-8, -43, 16, 9);
+
+  // Eyes
+  ctx.fillStyle = "#27231e";
+  ctx.fillRect(-5, -24, 2, 3);
+  ctx.fillRect(4, -24, 2, 3);
+
+  ctx.restore();
+}
+
+// ---------------- CIRCUIT LATCHES ----------------
+
+function drawLatches() {
+  latches.forEach(latch => {
+    const glow = Math.sin(animationFrame * 0.1) * 4;
+
+    ctx.save();
+    ctx.translate(latch.x, latch.y);
+
+    ctx.fillStyle = "#514c3d";
+    ctx.fillRect(-20, -8, 40, 35);
+
+    ctx.fillStyle = "#a69a77";
+    ctx.fillRect(-23, -13, 46, 9);
+
+    ctx.shadowBlur = latch.activated ? 24 : 8;
+    ctx.shadowColor = latch.activated ? "#58ffad" : "#d4a94c";
+
+    ctx.fillStyle = latch.activated ? "#41ef9b" : "#a87936";
+    ctx.beginPath();
+    ctx.arc(0, -19, 13 + (latch.activated ? glow * 0.2 : 0), 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#f7ffe8";
+    ctx.beginPath();
+    ctx.arc(0, -19, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("L" + latch.number, 0, 45);
+
+    if (latch.activated) {
+      ctx.fillStyle = "#baffd6";
+      ctx.font = "bold 12px Arial";
+      ctx.fillText("ACTIVE", 0, 59);
+    }
+
+    ctx.restore();
+  });
+}
+
+function drawGate() {
+  const allActivated = latches.every(latch => latch.activated);
+
+  ctx.save();
+
+  ctx.fillStyle = "#443c2e";
+  ctx.fillRect(gate.x, gate.y, gate.width, gate.height);
+
+  ctx.fillStyle = allActivated ? "#27c878" : "#1d6145";
+  ctx.fillRect(gate.x + 9, gate.y + 10, gate.width - 18, gate.height - 10);
+
+  ctx.strokeStyle = "#d8b96a";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(gate.x, gate.y, gate.width, gate.height);
+
+  ctx.fillStyle = allActivated ? "#e1ffac" : "#9a8b5a";
+  ctx.beginPath();
+  ctx.arc(gate.x + gate.width / 2, gate.y + 55, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 12px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText(allActivated ? "OPEN" : "LOCKED", 450, 250);
+
+  ctx.restore();
+}
+
+function updateLatchHUD() {
+  const first = latches[0].activated;
+  const second = latches[1].activated;
+  const allActivated = first && second;
+
+  latchOneStatus.textContent =
+    "Latch 1: " + (first ? "Activated ✓" : "Inactive");
+
+  latchTwoStatus.textContent =
+    "Latch 2: " + (second ? "Activated ✓" : "Inactive");
+
+  gateStatus.textContent =
+    "Jade Gate: " + (allActivated ? "Unlocked!" : "Locked");
+
+  latchOneStatus.style.color = first ? "#8affb8" : "#ffffff";
+  latchTwoStatus.style.color = second ? "#8affb8" : "#ffffff";
+  gateStatus.style.color = allActivated ? "#8affb8" : "#ffe58a";
+}
+
+function activateNearbyLatch() {
+  if (!gameRunning) return;
+
+  let nearbyLatch = null;
+
+  for (const latch of latches) {
+    const dx = player.x - latch.x;
+    const dy = player.y - latch.y;
+
+    if (Math.sqrt(dx * dx + dy * dy) < 65) {
+      nearbyLatch = latch;
+      break;
+    }
+  }
+
+  if (!nearbyLatch) {
+    gameMessage.textContent = "Move closer to a circuit latch!";
+    return;
+  }
+
+  if (nearbyLatch.activated) {
+    gameMessage.textContent =
+      "Circuit Latch " + nearbyLatch.number + " is already active!";
+    return;
+  }
+
+  nearbyLatch.activated = true;
+
+  addPoints(250, nearbyLatch.x, nearbyLatch.y, "+250 LATCH!");
+  createParticles(nearbyLatch.x, nearbyLatch.y, 25, "#65ffb0");
+
+  gameMessage.textContent =
+    "Circuit Latch " + nearbyLatch.number + " activated successfully!";
+
+  updateLatchHUD();
+
+  if (latches.every(latch => latch.activated)) {
+    gameMessage.textContent =
+      "Amazing! Both circuits are active. The Jade Gate is unlocked!";
+    addPoints(500, 450, 270, "+500 GATE UNLOCKED!");
+    createParticles(450, 300, 40, "#a0ffca");
+  }
+}
+
+// ---------------- PLAYER MOVEMENT ----------------
 
 function updatePlayer() {
-    let dx = 0;
-    let dy = 0;
+  let dx = 0;
+  let dy = 0;
 
-    if (keys["arrowleft"] || keys["a"]) dx--;
-    if (keys["arrowright"] || keys["d"]) dx++;
-    if (keys["arrowup"] || keys["w"]) dy--;
-    if (keys["arrowdown"] || keys["s"]) dy++;
+  if (keys["ArrowLeft"] || keys["a"]) dx--;
+  if (keys["ArrowRight"] || keys["d"]) dx++;
+  if (keys["ArrowUp"] || keys["w"]) dy--;
+  if (keys["ArrowDown"] || keys["s"]) dy++;
 
-    player.walking = dx !== 0 || dy !== 0;
+  if (dx !== 0 && dy !== 0) {
+    dx *= 0.707;
+    dy *= 0.707;
+  }
 
-    if (dx && dy) {
-        dx *= 0.707;
-        dy *= 0.707;
-    }
+  player.x += dx * player.speed;
+  player.y += dy * player.speed;
 
-    player.x += dx * player.speed;
-    player.y += dy * player.speed;
+  player.x = Math.max(25, Math.min(875, player.x));
+  player.y = Math.max(325, Math.min(465, player.y));
 
-    player.x = Math.max(25, Math.min(875, player.x));
-    player.y = Math.max(345, Math.min(440, player.y));
+  player.walking = dx !== 0 || dy !== 0;
+
+  if (dx < 0) player.direction = -1;
+  if (dx > 0) player.direction = 1;
 }
 
-function collectGems() {
-    gems.forEach(gem => {
-        if (gem.collected) return;
+// ---------------- TEMPERATURE ----------------
 
-        const dx = player.x - gem.x;
-        const dy = player.y - gem.y;
-
-        if (Math.sqrt(dx * dx + dy * dy) < 27) {
-            gem.collected = true;
-            addPoints(100, gem.x, gem.y - 20, "JADE COLLECTED!");
-            createParticles(gem.x, gem.y);
-        }
-    });
-}
-
-function createParticles(x, y) {
-    for (let i = 0; i < 12; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 1 + Math.random() * 2;
-
-        particles.push({
-            x,
-            y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            life: 30
-        });
-    }
-}
-
-// Bimetallic thermal system
 function updateTemperature() {
-    if (heating) {
-        temperature += 0.65;
-    } else {
-        temperature -= 0.25;
-    }
+  if (heating) {
+    temperature += 0.65;
+  } else {
+    temperature -= 0.25;
+  }
 
-    temperature = Math.max(0, Math.min(100, temperature));
+  temperature = Math.max(0, Math.min(100, temperature));
 
-    heatValueDisplay.textContent = Math.round(temperature);
-    heatFill.style.width = temperature + "%";
+  heatValue.textContent = Math.round(temperature) + "°C";
+  heatFill.style.width = temperature + "%";
 
-    let color;
-    let status;
+  if (heating) {
+    stripStatus.textContent = "Heating...";
+  } else {
+    stripStatus.textContent = "Cooling...";
+  }
 
-    if (temperature < 40) {
-        color = "#24a66a";
-        status = "Normal – Low Heat";
-    } else if (temperature < 75) {
-        color = "#e8b83e";
-        status = "Warming Up";
-    } else {
-        color = "#e35b43";
-        status = "High Temperature";
-    }
+  const bend = (temperature - 20) * 0.12;
+  bimetalStrip.style.transform =
+    `rotate(${-5 - bend}deg) translateY(${Math.abs(bend) * 0.3}px)`;
+}
 
-    heatFill.style.background = color;
-    stripStatus.textContent = status;
-    stripStatus.style.color = color;
+// ---------------- PARTICLES AND TEXT ----------------
 
-    // Visual representation of the strip bending as it heats.
-    const bend = temperature * 0.12;
-    bimetalStrip.style.transform =
-        `rotate(${bend}deg) translateY(${temperature * 0.06}px)`;
+function updateEffects() {
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+  });
+
+  particles = particles.filter(p => p.life > 0);
+
+  floatingTexts.forEach(t => {
+    t.y -= 0.7;
+    t.life--;
+  });
+
+  floatingTexts = floatingTexts.filter(t => t.life > 0);
 }
 
 function drawEffects() {
-    particles.forEach(p => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life--;
+  particles.forEach(p => {
+    ctx.globalAlpha = p.life / 35;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
 
-        ctx.globalAlpha = p.life / 30;
-        ctx.fillStyle = "#baffdf";
+  ctx.globalAlpha = 1;
 
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
-        ctx.fill();
-    });
+  floatingTexts.forEach(t => {
+    ctx.globalAlpha = t.life / 70;
+    ctx.fillStyle = "#fff4a3";
+    ctx.font = "bold 17px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(t.text, t.x, t.y);
+  });
 
-    particles = particles.filter(p => p.life > 0);
-    ctx.globalAlpha = 1;
-
-    scorePopups.forEach(p => {
-        p.y -= 0.7;
-        p.life--;
-
-        ctx.globalAlpha = p.life / 55;
-        ctx.fillStyle = "#fff7a6";
-        ctx.font = "bold 20px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(p.text, p.x, p.y);
-    });
-
-    scorePopups = scorePopups.filter(p => p.life > 0);
-    ctx.globalAlpha = 1;
-
-    if (messageTimer > 0) {
-        ctx.fillStyle = "#fff6a5";
-        ctx.font = "bold 18px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(message, player.x, player.y - 48);
-        messageTimer--;
-    }
+  ctx.globalAlpha = 1;
 }
 
-function drawProgress() {
-    const collected = gems.filter(gem => gem.collected).length;
-
-    roundedRect(15, 15, 190, 42, 10, "rgba(0,50,35,0.8)");
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 16px Arial";
-    ctx.textAlign = "left";
-    ctx.fillText("Jade Gems: " + collected + " / 5", 28, 42);
-}
+// ---------------- GAME LOOP ----------------
 
 function drawGame() {
-    drawBackground();
-    gems.forEach(drawGem);
-    drawPlayer();
-    drawEffects();
-    drawProgress();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawBackground();
+  drawPlatforms();
+  drawGate();
+  drawLatches();
+  drawGems();
+  drawPlayer();
+  drawEffects();
+
+  // Player interaction hint
+  const nearby = latches.some(latch => {
+    const dx = player.x - latch.x;
+    const dy = player.y - latch.y;
+    return Math.sqrt(dx * dx + dy * dy) < 65 && !latch.activated;
+  });
+
+  if (nearby) {
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("PRESS E TO ACTIVATE", player.x, player.y - 42);
+  }
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 15px Arial";
+  ctx.textAlign = "left";
+  ctx.fillText("Jade Gems: " + collectedGems + " / 5", 15, 25);
+
+  animationFrame++;
 }
 
-function gameLoop() {
-    if (!gameStarted) return;
+function gameLoop(timestamp) {
+  if (!gameRunning) return;
 
-    animationFrame++;
+  updatePlayer();
+  updateTemperature();
+  checkGemCollection();
+  updateEffects();
+  drawGame();
 
-    updatePlayer();
-    collectGems();
-    updateTemperature();
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawGame();
-
-    requestAnimationFrame(gameLoop);
+  requestAnimationFrame(gameLoop);
 }
+
+// ---------------- TIMER ----------------
+
+function startTimer() {
+  clearInterval(timerInterval);
+
+  timerInterval = setInterval(() => {
+    if (!gameRunning) return;
+
+    timeLeft--;
+    timerElement.textContent = timeLeft;
+
+    if (timeLeft <= 0) {
+      endGame("Time is over! Try again.");
+    }
+  }, 1000);
+}
+
+// ---------------- START AND RESTART ----------------
 
 function startGame() {
-    score = 0;
-    temperature = 20;
-    heating = false;
+  score = 0;
+  lives = 3;
+  level = 1;
+  timeLeft = 60;
 
-    player.x = 450;
-    player.y = 390;
+  temperature = 20;
+  heating = false;
 
-    particles = [];
-    scorePopups = [];
-    message = "";
-    messageTimer = 0;
+  player.x = 450;
+  player.y = 420;
 
-    createGems();
-    updateHUD();
-    updateTemperature();
+  particles = [];
+  floatingTexts = [];
 
-    gameStarted = true;
+  latches = [
+    { x: 240, y: 395, activated: false, number: 1 },
+    { x: 660, y: 395, activated: false, number: 2 }
+  ];
 
-    document.getElementById("startScreen").style.display = "none";
+  resetGems();
+  updateHUD();
+  updateLatchHUD();
 
-    gameLoop();
+  heatValue.textContent = "20°C";
+  heatFill.style.width = "20%";
+  stripStatus.textContent = "Cooling...";
+
+  gameMessage.textContent = "Explore the garden and activate both latches!";
+
+  startScreen.style.display = "none";
+  startButton.textContent = "Restart Adventure";
+
+  gameRunning = true;
+
+  startTimer();
+  drawGame();
+  requestAnimationFrame(gameLoop);
 }
 
-startButton.addEventListener("click", startGame);
+function endGame(message) {
+  gameRunning = false;
+  heating = false;
 
-document.addEventListener("keydown", event => {
-    const key = event.key.toLowerCase();
+  clearInterval(timerInterval);
 
-    if (key.startsWith("arrow") || key === " ") {
-        event.preventDefault();
-    }
+  gameMessage.textContent = message;
 
-    keys[key] = true;
+  startButton.textContent = "Play Again";
+  startScreen.style.display = "flex";
 
-    if (key === " ") {
-        heating = true;
-    }
+  const heading = startScreen.querySelector("h2");
+  const paragraph = startScreen.querySelector("p");
+
+  heading.textContent = "Adventure Finished!";
+  paragraph.textContent = message;
+}
+
+// ---------------- KEYBOARD CONTROLS ----------------
+
+window.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
+
+  if (
+    ["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)
+  ) {
+    event.preventDefault();
+  }
+
+  keys[key] = true;
+
+  if (key === " ") {
+    heating = true;
+  }
+
+  if (key === "e" && !event.repeat) {
+    activateNearbyLatch();
+  }
 });
 
-document.addEventListener("keyup", event => {
-    const key = event.key.toLowerCase();
+window.addEventListener("keyup", event => {
+  const key = event.key.toLowerCase();
 
-    keys[key] = false;
+  keys[key] = false;
 
-    if (key === " ") {
-        heating = false;
-    }
+  if (key === " ") {
+    heating = false;
+  }
 });
 
 window.addEventListener("blur", () => {
-    Object.keys(keys).forEach(key => keys[key] = false);
-    heating = false;
+  keys = {};
+  heating = false;
 });
 
-createGems();
+startButton.addEventListener("click", () => {
+  const heading = startScreen.querySelector("h2");
+  const paragraph = startScreen.querySelector("p");
+
+  heading.textContent = "Jade Adventure";
+  paragraph.textContent =
+    "Activate both circuit latches to open the Jade Gate.";
+
+  startGame();
+});
+
+// Initial screen
 updateHUD();
-updateTemperature();
+updateLatchHUD();
 drawGame();
