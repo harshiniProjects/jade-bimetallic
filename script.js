@@ -3,6 +3,7 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const startButton = document.getElementById("startButton");
+
 const scoreDisplay = document.getElementById("score");
 const highScoreDisplay = document.getElementById("highScore");
 const livesDisplay = document.getElementById("lives");
@@ -11,6 +12,7 @@ const timerDisplay = document.getElementById("timer");
 
 let score = 0;
 let highScore = Number(sessionStorage.getItem("jadeHighScore")) || 0;
+
 let gameStarted = false;
 let animationFrame = 0;
 
@@ -23,6 +25,16 @@ const player = {
     walking: false
 };
 
+// Thermal strip settings
+let temperature = 25;
+const minTemperature = 0;
+const maxTemperature = 100;
+const targetMin = 70;
+const targetMax = 80;
+
+const heatingSpeed = 0.65;
+const coolingSpeed = 0.3;
+
 const platforms = [
     { x: 85, y: 350, w: 125, h: 22 },
     { x: 245, y: 320, w: 120, h: 22 },
@@ -34,6 +46,7 @@ const platforms = [
 let gems = [];
 let particles = [];
 let scorePopups = [];
+
 let message = "";
 let messageTimer = 0;
 
@@ -66,7 +79,6 @@ function addPoints(points, x, y, reason) {
     scorePopups.push({
         x,
         y,
-        points,
         text: "+" + points,
         life: 55
     });
@@ -75,12 +87,6 @@ function addPoints(points, x, y, reason) {
     messageTimer = 50;
 
     updateHUD();
-
-    if (scoreDisplay) {
-        scoreDisplay.classList.remove("score-pop");
-        void scoreDisplay.offsetWidth;
-        scoreDisplay.classList.add("score-pop");
-    }
 }
 
 function roundedRect(x, y, w, h, r, color) {
@@ -89,6 +95,8 @@ function roundedRect(x, y, w, h, r, color) {
     ctx.roundRect(x, y, w, h, r);
     ctx.fill();
 }
+
+// ---------------- BACKGROUND ----------------
 
 function drawCloud(x, y) {
     ctx.fillStyle = "rgba(255,255,255,0.85)";
@@ -140,9 +148,19 @@ function drawTree(x, y) {
 
 function drawPlatforms() {
     platforms.forEach(p => {
-        roundedRect(p.x + 4, p.y + 8, p.w, p.h, 7, "rgba(0,0,0,0.18)");
+        roundedRect(
+            p.x + 4, p.y + 8,
+            p.w, p.h, 7,
+            "rgba(0,0,0,0.18)"
+        );
+
         roundedRect(p.x, p.y, p.w, p.h, 7, "#b9b9a8");
-        roundedRect(p.x + 5, p.y + 3, p.w - 10, 5, 3, "#e5e5d3");
+
+        roundedRect(
+            p.x + 5, p.y + 3,
+            p.w - 10, 5, 3,
+            "#e5e5d3"
+        );
 
         ctx.fillStyle = "#5c9b5d";
         ctx.fillRect(p.x + 15, p.y + 16, 22, 4);
@@ -153,6 +171,7 @@ function drawBackground() {
     const sky = ctx.createLinearGradient(0, 0, 0, 500);
     sky.addColorStop(0, "#9be7ed");
     sky.addColorStop(1, "#e3f8d5");
+
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, 900, 500);
 
@@ -196,6 +215,8 @@ function drawBackground() {
 
     drawPlatforms();
 }
+
+// ---------------- PLAYER ----------------
 
 function drawPlayer() {
     ctx.save();
@@ -267,6 +288,31 @@ function drawPlayer() {
     ctx.restore();
 }
 
+function updatePlayer() {
+    let dx = 0;
+    let dy = 0;
+
+    if (keys["arrowleft"] || keys["a"]) dx--;
+    if (keys["arrowright"] || keys["d"]) dx++;
+    if (keys["arrowup"] || keys["w"]) dy--;
+    if (keys["arrowdown"] || keys["s"]) dy++;
+
+    player.walking = dx !== 0 || dy !== 0;
+
+    if (dx && dy) {
+        dx *= 0.707;
+        dy *= 0.707;
+    }
+
+    player.x += dx * player.speed;
+    player.y += dy * player.speed;
+
+    player.x = Math.max(25, Math.min(875, player.x));
+    player.y = Math.max(345, Math.min(440, player.y));
+}
+
+// ---------------- JADE GEMS ----------------
+
 function drawGem(gem) {
     if (gem.collected) return;
 
@@ -307,44 +353,6 @@ function drawGem(gem) {
     ctx.restore();
 }
 
-function updatePlayer() {
-    let dx = 0;
-    let dy = 0;
-
-    if (keys["arrowleft"] || keys["a"]) dx--;
-    if (keys["arrowright"] || keys["d"]) dx++;
-    if (keys["arrowup"] || keys["w"]) dy--;
-    if (keys["arrowdown"] || keys["s"]) dy++;
-
-    player.walking = dx !== 0 || dy !== 0;
-
-    if (dx && dy) {
-        dx *= 0.707;
-        dy *= 0.707;
-    }
-
-    player.x += dx * player.speed;
-    player.y += dy * player.speed;
-
-    player.x = Math.max(25, Math.min(875, player.x));
-    player.y = Math.max(345, Math.min(440, player.y));
-}
-
-function createParticles(x, y) {
-    for (let i = 0; i < 12; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 1 + Math.random() * 2;
-
-        particles.push({
-            x,
-            y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            life: 30
-        });
-    }
-}
-
 function collectGems() {
     gems.forEach(gem => {
         if (gem.collected) return;
@@ -359,6 +367,201 @@ function collectGems() {
             createParticles(gem.x, gem.y);
         }
     });
+}
+
+// ---------------- THERMAL STRIP ----------------
+
+function updateTemperature() {
+    if (keys[" "]) {
+        temperature += heatingSpeed;
+    } else {
+        temperature -= coolingSpeed;
+    }
+
+    temperature = Math.max(
+        minTemperature,
+        Math.min(maxTemperature, temperature)
+    );
+}
+
+function drawThermalMeter() {
+    const x = 650;
+    const y = 15;
+    const width = 230;
+
+    // Panel background
+    roundedRect(
+        x, y, width, 115, 12,
+        "rgba(0,45,35,0.88)"
+    );
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "left";
+    ctx.fillText("🌡️ THERMAL STRIP", x + 13, y + 23);
+
+    // Temperature number
+    ctx.font = "bold 23px Arial";
+    ctx.fillStyle = "#fff4a3";
+    ctx.fillText(
+        Math.round(temperature) + "°C",
+        x + 13,
+        y + 52
+    );
+
+    // Heat bar
+    const barX = x + 13;
+    const barY = y + 65;
+    const barWidth = 200;
+    const barHeight = 13;
+
+    roundedRect(
+        barX, barY, barWidth, barHeight, 6,
+        "#40564d"
+    );
+
+    // Target zone: 70°C to 80°C
+    ctx.fillStyle = "#a7e8a0";
+
+    ctx.fillRect(
+        barX + barWidth * 0.7,
+        barY,
+        barWidth * 0.1,
+        barHeight
+    );
+
+    // Current temperature fill
+    const fillWidth = barWidth * (temperature / 100);
+
+    let heatColor = "#39c98b";
+
+    if (temperature >= 50) heatColor = "#ffb347";
+    if (temperature >= 80) heatColor = "#ff654f";
+
+    roundedRect(
+        barX, barY,
+        fillWidth, barHeight, 6,
+        heatColor
+    );
+
+    // Temperature target text
+    ctx.font = "11px Arial";
+    ctx.fillStyle = "#d9ffe7";
+    ctx.fillText("TARGET: 70°C - 80°C", x + 13, y + 98);
+
+    // Status
+    ctx.textAlign = "right";
+    ctx.font = "bold 11px Arial";
+
+    if (temperature >= targetMin && temperature <= targetMax) {
+        ctx.fillStyle = "#9dffad";
+        ctx.fillText("TARGET ZONE!", x + 215, y + 98);
+    } else if (temperature < targetMin) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText("HEATING...", x + 215, y + 98);
+    } else {
+        ctx.fillStyle = "#ffb7a9";
+        ctx.fillText("TOO HOT!", x + 215, y + 98);
+    }
+
+    ctx.textAlign = "left";
+}
+
+// Visual representation of two joined metals.
+// This is a simplified animation, not a physical simulation.
+function drawBimetallicStrip() {
+    const centerX = 450;
+    const centerY = 250;
+
+    const bend = (temperature / 100) * 32;
+
+    ctx.save();
+    ctx.translate(centerX, centerY);
+
+    // Strip shadow
+    ctx.strokeStyle = "rgba(0,0,0,0.2)";
+    ctx.lineWidth = 18;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(-85, 0);
+    ctx.quadraticCurveTo(0, bend + 7, 85, 0);
+    ctx.stroke();
+
+    // First metal layer
+    ctx.strokeStyle = "#d6dce1";
+    ctx.lineWidth = 12;
+
+    ctx.beginPath();
+    ctx.moveTo(-85, 0);
+    ctx.quadraticCurveTo(0, bend, 85, 0);
+    ctx.stroke();
+
+    // Second metal layer
+    ctx.strokeStyle = "#c78a43";
+    ctx.lineWidth = 6;
+
+    ctx.beginPath();
+    ctx.moveTo(-85, 8);
+    ctx.quadraticCurveTo(0, bend + 8, 85, 8);
+    ctx.stroke();
+
+    // End points
+    ctx.fillStyle = "#f0d08a";
+    ctx.beginPath();
+    ctx.arc(-85, 0, 7, 0, Math.PI * 2);
+    ctx.arc(85, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // Labels
+    ctx.textAlign = "center";
+    ctx.font = "bold 13px Arial";
+    ctx.fillStyle = "#ffffff";
+
+    ctx.fillText("BIMETALLIC STRIP", centerX, centerY + 65);
+
+    ctx.font = "11px Arial";
+    ctx.fillText("Two joined metal layers", centerX, centerY + 83);
+
+    ctx.textAlign = "left";
+}
+
+function drawHeatInstructions() {
+    roundedRect(
+        325, 455, 250, 32, 8,
+        "rgba(0,50,35,0.85)"
+    );
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "HOLD SPACE TO HEAT • RELEASE TO COOL",
+        450,
+        476
+    );
+
+    ctx.textAlign = "left";
+}
+
+// ---------------- PARTICLES AND EFFECTS ----------------
+
+function createParticles(x, y) {
+    for (let i = 0; i < 12; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 2;
+
+        particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 30
+        });
+    }
 }
 
 function updateEffects() {
@@ -384,6 +587,7 @@ function drawEffects() {
     particles.forEach(p => {
         ctx.globalAlpha = p.life / 30;
         ctx.fillStyle = "#baffdf";
+
         ctx.beginPath();
         ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
         ctx.fill();
@@ -407,16 +611,22 @@ function drawEffects() {
         ctx.textAlign = "center";
         ctx.fillText(message, player.x, player.y - 48);
     }
+
+    ctx.textAlign = "left";
 }
+
+// ---------------- GAME DISPLAY ----------------
 
 function drawProgress() {
     const collected = gems.filter(gem => gem.collected).length;
 
-    roundedRect(15, 15, 190, 42, 10, "rgba(0,50,35,0.8)");
+    roundedRect(
+        15, 15, 190, 42, 10,
+        "rgba(0,50,35,0.8)"
+    );
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 16px Arial";
-    ctx.textAlign = "left";
     ctx.fillText("Jade Gems: " + collected + " / 5", 28, 42);
 }
 
@@ -425,10 +635,16 @@ function drawGame() {
 
     gems.forEach(drawGem);
 
+    drawBimetallicStrip();
     drawPlayer();
+
     drawEffects();
     drawProgress();
+    drawThermalMeter();
+    drawHeatInstructions();
 }
+
+// ---------------- GAME LOOP ----------------
 
 function gameLoop() {
     if (!gameStarted) return;
@@ -436,23 +652,29 @@ function gameLoop() {
     animationFrame++;
 
     updatePlayer();
+    updateTemperature();
     collectGems();
     updateEffects();
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
     drawGame();
 
     requestAnimationFrame(gameLoop);
 }
 
+// ---------------- START GAME ----------------
+
 function startGame() {
     score = 0;
+    temperature = 25;
 
     player.x = 450;
     player.y = 390;
 
     particles = [];
     scorePopups = [];
+
     message = "";
     messageTimer = 0;
 
@@ -474,6 +696,7 @@ if (startButton) {
     startButton.addEventListener("click", startGame);
 }
 
+// Keyboard controls
 document.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
 
@@ -489,9 +712,12 @@ document.addEventListener("keyup", event => {
 });
 
 window.addEventListener("blur", () => {
-    Object.keys(keys).forEach(key => keys[key] = false);
+    Object.keys(keys).forEach(key => {
+        keys[key] = false;
+    });
 });
 
+// Initial screen
 createGems();
 updateHUD();
 drawGame();
