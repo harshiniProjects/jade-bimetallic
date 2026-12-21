@@ -2,15 +2,14 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-canvas.width = 900;
-canvas.height = 500;
-
 const $ = id => document.getElementById(id);
 
 const scoreElement = $("score");
 const highScoreElement = $("highScore");
 const livesElement = $("lives");
 const timerElement = $("timer");
+const levelElement = $("level");
+
 const heatValue = $("heatValue");
 const heatFill = $("heatFill");
 const stripStatus = $("stripStatus");
@@ -18,6 +17,7 @@ const latchOneStatus = $("latchOneStatus");
 const latchTwoStatus = $("latchTwoStatus");
 const gateStatus = $("gateStatus");
 const gameMessage = $("gameMessage");
+
 const startScreen = $("startScreen");
 const startButton = $("startButton");
 
@@ -26,14 +26,17 @@ let highScore = Number(sessionStorage.getItem("jadeHighScore")) || 0;
 let lives = 3;
 let timeLeft = 60;
 let temperature = 20;
-let currentLevel = 1;
 
+let currentLevel = 1;
 let gameRunning = false;
 let gameEnded = false;
+let nextLevelReady = false;
+let levelCompletionTriggered = false;
+
 let timerInterval = null;
 let animationFrame = 0;
-
 let heating = false;
+
 let windActive = false;
 let windDirection = 1;
 let windForce = 0;
@@ -46,935 +49,1104 @@ let lastTimerWarning = 0;
 const keys = {};
 
 const player = {
-  x: 450,
-  y: 420,
-  width: 34,
-  height: 48,
-  speed: 4.2,
-  direction: "right"
+    x: 450,
+    y: 420,
+    width: 34,
+    height: 48,
+    speed: 4.2,
+    direction: "right"
 };
 
 let gems = [];
 let latches = [];
 let hazards = [];
+let counterweights = [];
 let particles = [];
 let floatingTexts = [];
 
 const levelData = {
-  1: {
-    name: "Imperial Training Terrace",
-    gems: [
-      { x: 120, y: 390, phase: 0 },
-      { x: 300, y: 350, phase: 1 },
-      { x: 470, y: 390, phase: 2 },
-      { x: 590, y: 350, phase: 3 },
-      { x: 790, y: 390, phase: 4 }
-    ],
-    latches: [
-      { x: 240, y: 395 },
-      { x: 660, y: 395 }
-    ],
-    hazards: [
-      { x: 365, y: 445, radius: 25 },
-      { x: 535, y: 445, radius: 25 }
-    ]
-  },
-  2: {
-    name: "Royal Jade Challenge",
-    gems: [
-      { x: 90, y: 390, phase: 0 },
-      { x: 220, y: 350, phase: 1 },
-      { x: 350, y: 390, phase: 2 },
-      { x: 450, y: 350, phase: 3 },
-      { x: 550, y: 390, phase: 4 },
-      { x: 680, y: 350, phase: 5 },
-      { x: 810, y: 390, phase: 6 }
-    ],
-    latches: [
-      { x: 180, y: 395 },
-      { x: 720, y: 395 }
-    ],
-    hazards: [
-      { x: 300, y: 445, radius: 25 },
-      { x: 450, y: 445, radius: 25 },
-      { x: 600, y: 445, radius: 25 }
-    ]
-  }
+    1: {
+        name: "Imperial Training Terrace",
+
+        gems: [
+            { x: 120, y: 390, phase: 0 },
+            { x: 300, y: 350, phase: 1 },
+            { x: 470, y: 390, phase: 2 },
+            { x: 590, y: 350, phase: 3 },
+            { x: 790, y: 390, phase: 4 }
+        ],
+
+        latches: [
+            { x: 240, y: 395 },
+            { x: 660, y: 395 }
+        ],
+
+        hazards: [
+            { x: 365, y: 445, radius: 25 },
+            { x: 535, y: 445, radius: 25 }
+        ],
+
+        counterweights: [
+            {
+                x: 450,
+                y: 365,
+                minX: 330,
+                maxX: 570,
+                speed: 1.1,
+                direction: 1,
+                radius: 21,
+                phase: 0
+            }
+        ]
+    },
+
+    2: {
+        name: "Royal Jade Challenge",
+
+        gems: [
+            { x: 90, y: 390, phase: 0 },
+            { x: 220, y: 350, phase: 1 },
+            { x: 350, y: 390, phase: 2 },
+            { x: 450, y: 350, phase: 3 },
+            { x: 550, y: 390, phase: 4 },
+            { x: 680, y: 350, phase: 5 },
+            { x: 810, y: 390, phase: 6 }
+        ],
+
+        latches: [
+            { x: 180, y: 395 },
+            { x: 720, y: 395 }
+        ],
+
+        hazards: [
+            { x: 300, y: 445, radius: 25 },
+            { x: 450, y: 445, radius: 25 },
+            { x: 600, y: 445, radius: 25 }
+        ],
+
+        counterweights: [
+            {
+                x: 340,
+                y: 365,
+                minX: 260,
+                maxX: 440,
+                speed: 1.7,
+                direction: 1,
+                radius: 22,
+                phase: 0
+            },
+            {
+                x: 650,
+                y: 365,
+                minX: 510,
+                maxX: 770,
+                speed: 1.4,
+                direction: -1,
+                radius: 22,
+                phase: 2
+            }
+        ]
+    }
 };
 
-function loadLevel(level) {
-  currentLevel = level;
-
-  const data = levelData[level];
-
-  gems = data.gems.map(gem => ({
-    ...gem,
-    collected: false
-  }));
-
-  latches = data.latches.map(latch => ({
-    ...latch,
-    activated: false
-  }));
-
-  hazards = data.hazards.map(hazard => ({ ...hazard }));
-
-  player.x = 450;
-  player.y = 420;
-
-  temperature = 20;
-  invulnerabilityFrames = 0;
-  damageFlash = 0;
-
-  updateDashboard();
-}
-
 function updateDashboard() {
-  scoreElement.textContent = score;
-  highScoreElement.textContent = highScore;
-  livesElement.textContent = lives;
-  timerElement.textContent = timeLeft;
+    scoreElement.textContent = score;
+    highScoreElement.textContent = highScore;
+    livesElement.textContent = lives;
+    timerElement.textContent = timeLeft;
 
-  heatValue.textContent = Math.round(temperature) + "°C";
-  heatFill.style.width = temperature + "%";
+    if (levelElement) {
+        levelElement.textContent = currentLevel;
+    }
 
-  if (temperature >= 70 && temperature <= 80) {
-    stripStatus.textContent = "Ideal temperature";
-  } else if (temperature < 70) {
-    stripStatus.textContent = "Heating required";
-  } else {
-    stripStatus.textContent = "Too hot – allow cooling";
-  }
+    heatValue.textContent = Math.round(temperature) + "°C";
+    heatFill.style.width = temperature + "%";
 
-  latchOneStatus.textContent =
-    latches[0]?.activated ? "Activated" : "Inactive";
+    stripStatus.textContent =
+        temperature >= 70 && temperature <= 80
+            ? "Perfect Temperature"
+            : temperature > 80
+                ? "Too Hot"
+                : "Heating Required";
 
-  latchTwoStatus.textContent =
-    latches[1]?.activated ? "Activated" : "Inactive";
+    if (latchOneStatus) {
+        latchOneStatus.textContent =
+            latches[0]?.activated ? "Activated" : "Inactive";
+    }
 
-  gateStatus.textContent =
-    latches.length && latches.every(latch => latch.activated)
-      ? "Unlocked"
-      : "Locked";
+    if (latchTwoStatus) {
+        latchTwoStatus.textContent =
+            latches[1]?.activated ? "Activated" : "Inactive";
+    }
 
-  timerElement.style.color =
-    timeLeft <= 5 ? "#ff3333" :
-    timeLeft <= 10 ? "#ff9900" : "";
+    if (gateStatus) {
+        gateStatus.textContent =
+            latches.length > 0 && latches.every(l => l.activated)
+                ? "Unlocked"
+                : "Locked";
+    }
 }
 
 function addScore(points, x, y, message) {
-  score += points;
-
-  if (score > highScore) {
-    highScore = score;
-    sessionStorage.setItem("jadeHighScore", highScore);
-  }
-
-  floatingTexts.push({
-    x,
-    y,
-    text: message || `+${points}`,
-    life: 55
-  });
-
-  updateDashboard();
-}
-
-function drawBackground() {
-  const sky = ctx.createLinearGradient(0, 0, 0, 500);
-
-  if (currentLevel === 1) {
-    sky.addColorStop(0, "#8bd4e8");
-    sky.addColorStop(1, "#f5e9bd");
-  } else {
-    sky.addColorStop(0, "#253e70");
-    sky.addColorStop(1, "#b5a5cf");
-  }
-
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 900, 500);
-
-  if (currentLevel === 1) {
-    drawLevelOneBackground();
-  } else {
-    drawLevelTwoBackground();
-  }
-}
-
-function drawLevelOneBackground() {
-  ctx.fillStyle = "#91b58c";
-  ctx.beginPath();
-  ctx.moveTo(0, 300);
-  ctx.lineTo(150, 130);
-  ctx.lineTo(290, 300);
-  ctx.lineTo(430, 145);
-  ctx.lineTo(590, 300);
-  ctx.lineTo(740, 155);
-  ctx.lineTo(900, 300);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#dfbd83";
-  ctx.fillRect(330, 145, 240, 145);
-
-  ctx.fillStyle = "#a84d3b";
-  ctx.beginPath();
-  ctx.moveTo(300, 150);
-  ctx.lineTo(450, 65);
-  ctx.lineTo(600, 150);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#713c32";
-  ctx.fillRect(425, 205, 50, 85);
-
-  ctx.fillStyle = "#78a95e";
-  ctx.fillRect(0, 300, 900, 200);
-
-  drawTree(75, 275);
-  drawTree(825, 275);
-  drawTree(180, 285);
-  drawTree(720, 285);
-
-  drawPlatforms();
-}
-
-function drawLevelTwoBackground() {
-  // Moonlit royal garden
-  ctx.fillStyle = "#293d68";
-  ctx.beginPath();
-  ctx.arc(760, 85, 34, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#dce8f5";
-  ctx.beginPath();
-  ctx.arc(770, 77, 30, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Stars
-  for (let i = 0; i < 35; i++) {
-    const x = (i * 137) % 900;
-    const y = 30 + (i * 47) % 190;
-
-    ctx.fillStyle = "#fff4c4";
-    ctx.fillRect(x, y, 3, 3);
-  }
-
-  // Distant hills
-  ctx.fillStyle = "#425a79";
-  ctx.beginPath();
-  ctx.moveTo(0, 290);
-  ctx.lineTo(180, 140);
-  ctx.lineTo(350, 290);
-  ctx.lineTo(550, 125);
-  ctx.lineTo(720, 290);
-  ctx.lineTo(850, 160);
-  ctx.lineTo(900, 220);
-  ctx.lineTo(900, 500);
-  ctx.lineTo(0, 500);
-  ctx.closePath();
-  ctx.fill();
-
-  // Royal palace
-  ctx.fillStyle = "#8d82a9";
-  ctx.fillRect(320, 145, 260, 155);
-
-  ctx.fillStyle = "#4d426e";
-  ctx.beginPath();
-  ctx.moveTo(285, 150);
-  ctx.lineTo(450, 45);
-  ctx.lineTo(615, 150);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#d8c5ed";
-  ctx.fillRect(355, 180, 35, 40);
-  ctx.fillRect(510, 180, 35, 40);
-
-  ctx.fillStyle = "#41375c";
-  ctx.fillRect(425, 210, 50, 90);
-
-  // Garden
-  ctx.fillStyle = "#47745d";
-  ctx.fillRect(0, 300, 900, 200);
-
-  // Decorative pools
-  ctx.fillStyle = "#3c9bb1";
-  ctx.beginPath();
-  ctx.ellipse(150, 385, 65, 20, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.ellipse(750, 385, 65, 20, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  drawTree(65, 275);
-  drawTree(835, 275);
-  drawTree(180, 280);
-  drawTree(720, 280);
-
-  drawPlatforms();
-
-  // Glowing garden stones
-  for (let x = 100; x <= 800; x += 140) {
-    ctx.fillStyle = "rgba(116,235,207,0.55)";
-    ctx.beginPath();
-    ctx.arc(x, 470, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function drawPlatforms() {
-  ctx.fillStyle = currentLevel === 1 ? "#8e8a7d" : "#69647c";
-
-  ctx.fillRect(90, 320, 150, 15);
-  ctx.fillRect(365, 320, 170, 15);
-  ctx.fillRect(660, 320, 150, 15);
-
-  ctx.fillStyle = "#b5aa91";
-  ctx.fillRect(90, 335, 150, 5);
-  ctx.fillRect(365, 335, 170, 5);
-  ctx.fillRect(660, 335, 150, 5);
-
-  // Main path
-  ctx.fillStyle = currentLevel === 1 ? "#c7b99a" : "#9992ad";
-  ctx.fillRect(0, 420, 900, 80);
-
-  ctx.fillStyle = "rgba(60,45,70,0.2)";
-  for (let x = 0; x < 900; x += 90) {
-    ctx.fillRect(x, 420, 2, 80);
-  }
-}
-
-function drawTree(x, y) {
-  ctx.fillStyle = "#795438";
-  ctx.fillRect(x - 9, y, 18, 55);
-
-  ctx.fillStyle = currentLevel === 1 ? "#2e7547" : "#245b58";
-  ctx.beginPath();
-  ctx.arc(x, y - 10, 38, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = currentLevel === 1 ? "#438c4f" : "#347d70";
-  ctx.beginPath();
-  ctx.arc(x - 17, y - 25, 22, 0, Math.PI * 2);
-  ctx.arc(x + 18, y - 25, 22, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawLevelTitle() {
-  ctx.fillStyle = "rgba(20,45,50,0.8)";
-  ctx.fillRect(15, 15, 220, 48);
-
-  ctx.fillStyle = "#ffe58a";
-  ctx.font = "bold 17px Arial";
-  ctx.textAlign = "left";
-  ctx.fillText(`LEVEL ${currentLevel}`, 27, 35);
-
-  ctx.fillStyle = "#fff";
-  ctx.font = "12px Arial";
-  ctx.fillText(levelData[currentLevel].name, 27, 52);
-}
-
-function drawInstructionsOnCanvas() {
-  ctx.fillStyle = "rgba(20,45,50,0.75)";
-  ctx.fillRect(280, 15, 370, 38);
-
-  ctx.fillStyle = "#fff";
-  ctx.font = "13px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText(
-    "Collect Jade  •  Activate 2 Latches  •  Unlock Gate",
-    465,
-    39
-  );
-}
-
-function drawGate() {
-  const unlocked = latches.every(latch => latch.activated);
-
-  ctx.fillStyle = "#75513b";
-  ctx.fillRect(405, 250, 90, 125);
-
-  ctx.fillStyle = unlocked ? "#35d6a0" : "#174b46";
-  ctx.fillRect(417, 265, 66, 110);
-
-  ctx.strokeStyle = unlocked ? "#baffdf" : "#d2b45f";
-  ctx.lineWidth = 5;
-  ctx.strokeRect(417, 265, 66, 110);
-
-  ctx.fillStyle = "#f5dc78";
-  ctx.beginPath();
-  ctx.arc(450, 315, 10, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 13px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText(unlocked ? "GATE OPEN" : "JADE GATE", 450, 245);
-}
-
-function getGemPosition(gem) {
-  return {
-    x: gem.x +
-      Math.sin(animationFrame * 0.025 + gem.phase) * 4 +
-      windForce * 3,
-    y: gem.y
-  };
-}
-
-function drawGem(gem) {
-  if (gem.collected) return;
-
-  const position = getGemPosition(gem);
-  const bob = Math.sin(animationFrame * 0.06 + gem.phase) * 5;
-
-  ctx.save();
-  ctx.translate(position.x, position.y + bob);
-  ctx.rotate(Math.sin(animationFrame * 0.04 + gem.phase) * 0.12);
-
-  ctx.fillStyle = currentLevel === 1 ? "#39e0b0" : "#a6fff1";
-
-  ctx.beginPath();
-  ctx.moveTo(0, -15);
-  ctx.lineTo(12, -3);
-  ctx.lineTo(8, 12);
-  ctx.lineTo(-8, 12);
-  ctx.lineTo(-12, -3);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function drawLatch(latch, index) {
-  ctx.fillStyle = latch.activated ? "#3ce0a0" : "#76513d";
-  ctx.fillRect(latch.x - 20, latch.y - 20, 40, 40);
-
-  ctx.strokeStyle = latch.activated ? "#caffdf" : "#f2d078";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(latch.x - 20, latch.y - 20, 40, 40);
-
-  ctx.fillStyle = latch.activated ? "#eafff4" : "#fff0b8";
-  ctx.beginPath();
-  ctx.arc(latch.x, latch.y, 9, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#fff";
-  ctx.font = "12px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText(`Latch ${index + 1}`, latch.x, latch.y + 34);
-}
-
-function drawHazard(hazard) {
-  ctx.fillStyle = "#315d35";
-  ctx.beginPath();
-  ctx.ellipse(hazard.x, hazard.y + 8, 25, 14, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#397c3c";
-
-  for (let i = 0; i < 5; i++) {
-    const angle = Math.PI * 2 * i / 5;
-
-    ctx.beginPath();
-    ctx.arc(
-      hazard.x + Math.cos(angle) * 13,
-      hazard.y + Math.sin(angle) * 10,
-      11,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-  }
-
-  ctx.fillStyle = "#e8e0a0";
-
-  for (let i = 0; i < 5; i++) {
-    const tx = hazard.x - 15 + i * 7;
-
-    ctx.beginPath();
-    ctx.moveTo(tx, hazard.y + 1);
-    ctx.lineTo(tx + 3, hazard.y - 8);
-    ctx.lineTo(tx + 6, hazard.y + 1);
-    ctx.fill();
-  }
-}
-
-function drawPlayer() {
-  if (
-    invulnerabilityFrames > 0 &&
-    Math.floor(invulnerabilityFrames / 6) % 2 === 0
-  ) return;
-
-  ctx.save();
-  ctx.translate(player.x, player.y);
-
-  ctx.fillStyle = "#256b9a";
-  ctx.fillRect(-13, -8, 26, 29);
-
-  ctx.fillStyle = "#f1c49b";
-  ctx.beginPath();
-  ctx.arc(0, -20, 13, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#d9a441";
-  ctx.fillRect(-16, -34, 32, 6);
-  ctx.fillRect(-10, -43, 20, 10);
-
-  ctx.fillStyle = "#252525";
-  ctx.fillRect(-5, -22, 3, 3);
-  ctx.fillRect(4, -22, 3, 3);
-
-  ctx.fillStyle = "#493d35";
-  ctx.fillRect(-10, 20, 8, 9);
-  ctx.fillRect(3, 20, 8, 9);
-
-  ctx.restore();
-}
-
-function drawWind() {
-  if (!windActive) return;
-
-  ctx.strokeStyle = "rgba(255,255,255,0.7)";
-  ctx.lineWidth = 2;
-
-  for (let i = 0; i < 12; i++) {
-    const x = (i * 83 + animationFrame * windDirection * 3) % 900;
-    const y = 70 + i * 29;
-
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + windDirection * 35, y);
-    ctx.stroke();
-  }
-}
-
-function drawWindInformation() {
-  ctx.fillStyle = "rgba(20,50,40,0.75)";
-  ctx.fillRect(740, 65, 145, 32);
-
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 15px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText(`Wind: ${windStrength}`, 812, 86);
-}
-
-function createParticles(x, y, color = "#c9ffe8") {
-  for (let i = 0; i < 12; i++) {
-    particles.push({
-      x,
-      y,
-      vx: (Math.random() - 0.5) * 4,
-      vy: (Math.random() - 0.5) * 4,
-      size: 2 + Math.random() * 3,
-      life: 35,
-      color
+    score += points;
+
+    if (score > highScore) {
+        highScore = score;
+        sessionStorage.setItem("jadeHighScore", highScore);
+    }
+
+    floatingTexts.push({
+        x,
+        y,
+        text: message || "+" + points,
+        life: 70
     });
-  }
+
+    updateDashboard();
 }
 
-function drawEffects() {
-  particles.forEach(particle => {
-    ctx.fillStyle = particle.color;
-    ctx.globalAlpha = Math.max(0, particle.life / 35);
+function loadLevel(level) {
+    currentLevel = level;
 
-    ctx.beginPath();
-    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
-    ctx.fill();
-  });
+    const data = levelData[level];
 
-  ctx.globalAlpha = 1;
+    gems = data.gems.map(gem => ({
+        ...gem,
+        collected: false
+    }));
 
-  floatingTexts.forEach(item => {
-    ctx.fillStyle = "#fff7a8";
-    ctx.font = "bold 17px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText(item.text, item.x, item.y);
-  });
-}
+    latches = data.latches.map(latch => ({
+        ...latch,
+        activated: false
+    }));
 
-function updateEffects() {
-  particles.forEach(particle => {
-    particle.x += particle.vx;
-    particle.y += particle.vy;
-    particle.life--;
-  });
+    hazards = data.hazards.map(hazard => ({ ...hazard }));
 
-  particles = particles.filter(particle => particle.life > 0);
+    counterweights = data.counterweights.map(weight => ({
+        ...weight
+    }));
 
-  floatingTexts.forEach(item => {
-    item.y -= 0.7;
-    item.life--;
-  });
-
-  floatingTexts = floatingTexts.filter(item => item.life > 0);
-}
-
-function updateWind() {
-  const cycle = animationFrame % 600;
-
-  if (cycle >= 100 && cycle < 300) {
-    windActive = true;
-    windDirection = 1;
-    windForce = 0.9 + Math.sin(animationFrame * 0.04) * 0.45;
-    windStrength = "Strong →";
-  } else if (cycle >= 400 && cycle < 520) {
-    windActive = true;
-    windDirection = -1;
-    windForce = -(0.9 + Math.sin(animationFrame * 0.04) * 0.45);
-    windStrength = "Strong ←";
-  } else {
-    windActive = false;
-    windForce = 0;
-    windStrength = "Calm";
-  }
-}
-
-function updatePlayer() {
-  let dx = 0;
-  let dy = 0;
-
-  if (keys.ArrowLeft || keys.a || keys.A) {
-    dx -= player.speed;
-    player.direction = "left";
-  }
-
-  if (keys.ArrowRight || keys.d || keys.D) {
-    dx += player.speed;
+    player.x = 450;
+    player.y = 420;
     player.direction = "right";
-  }
 
-  if (keys.ArrowUp || keys.w || keys.W) dy -= player.speed;
-  if (keys.ArrowDown || keys.s || keys.S) dy += player.speed;
+    temperature = 20;
+    invulnerabilityFrames = 0;
+    damageFlash = 0;
+    windForce = 0;
+    windActive = false;
 
-  player.x += dx + windForce;
-  player.y += dy;
+    levelCompletionTriggered = false;
 
-  player.x = Math.max(25, Math.min(875, player.x));
-  player.y = Math.max(330, Math.min(465, player.y));
+    updateDashboard();
 
-  if (invulnerabilityFrames > 0) invulnerabilityFrames--;
-  if (damageFlash > 0) damageFlash--;
-}
-
-function checkHazardCollision() {
-  if (invulnerabilityFrames > 0 || !gameRunning) return;
-
-  for (const hazard of hazards) {
-    const dx = player.x - hazard.x;
-    const dy = player.y - hazard.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-
-    if (distance < hazard.radius + 15) {
-      takeDamage(hazard);
-      break;
+    if (gameMessage) {
+        gameMessage.textContent =
+            data.name + " - Collect jade and activate both latches!";
     }
-  }
 }
 
-function takeDamage(hazard) {
-  if (lives <= 0 || invulnerabilityFrames > 0) return;
+function startTimer() {
+    clearInterval(timerInterval);
 
-  lives--;
-  invulnerabilityFrames = 100;
-  damageFlash = 20;
+    timerInterval = setInterval(() => {
+        if (!gameRunning) return;
 
-  const dx = player.x - hazard.x;
-  const dy = player.y - hazard.y;
-  const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+        timeLeft--;
 
-  player.x += dx / distance * 55;
-  player.y += dy / distance * 35;
+        if (timeLeft === 10 || timeLeft === 5) {
+            gameMessage.textContent =
+                "Warning! Only " + timeLeft + " seconds remaining!";
+        }
 
-  player.x = Math.max(30, Math.min(870, player.x));
-  player.y = Math.max(330, Math.min(465, player.y));
+        updateDashboard();
 
-  createParticles(player.x, player.y, "#f4d06f");
-
-  floatingTexts.push({
-    x: player.x,
-    y: player.y - 35,
-    text: "-1 LIFE",
-    life: 65
-  });
-
-  gameMessage.textContent = "Careful! You touched a thorn bush.";
-  updateDashboard();
-
-  if (lives <= 0) {
-    endGame("No lives remaining! Try again.");
-  }
-}
-
-function updateTemperature() {
-  if (heating) {
-    temperature += 0.65;
-  } else {
-    temperature -= 0.25;
-  }
-
-  temperature = Math.max(0, Math.min(100, temperature));
-  updateDashboard();
-}
-
-function checkGemCollection() {
-  gems.forEach(gem => {
-    if (gem.collected) return;
-
-    const position = getGemPosition(gem);
-    const dx = player.x - position.x;
-    const dy = player.y - position.y;
-
-    if (Math.sqrt(dx * dx + dy * dy) < 28) {
-      gem.collected = true;
-
-      const reward = currentLevel === 1 ? 100 : 150;
-
-      addScore(
-        reward,
-        gem.x,
-        gem.y - 15,
-        `+${reward} JADE`
-      );
-
-      createParticles(gem.x, gem.y, "#5bffcc");
-    }
-  });
-}
-
-function interactWithLatch() {
-  if (!gameRunning) return;
-
-  let nearbyLatch = null;
-
-  for (const latch of latches) {
-    const distance = Math.hypot(
-      player.x - latch.x,
-      player.y - latch.y
-    );
-
-    if (distance < 65 && !latch.activated) {
-      nearbyLatch = latch;
-      break;
-    }
-  }
-
-  if (!nearbyLatch) {
-    gameMessage.textContent = "Move closer to an inactive latch.";
-    return;
-  }
-
-  if (temperature < 70 || temperature > 80) {
-    gameMessage.textContent =
-      "Temperature must be between 70°C and 80°C!";
-    return;
-  }
-
-  nearbyLatch.activated = true;
-
-  const reward = currentLevel === 1 ? 250 : 350;
-
-  addScore(
-    reward,
-    nearbyLatch.x,
-    nearbyLatch.y - 35,
-    `+${reward} LATCH`
-  );
-
-  createParticles(nearbyLatch.x, nearbyLatch.y, "#7affc7");
-
-  if (latches.every(latch => latch.activated)) {
-    addScore(500, 450, 220, "+500 GATE UNLOCKED");
-    gameMessage.textContent =
-      "Both latches activated! The Jade Gate is unlocked!";
-  } else {
-    gameMessage.textContent = "Great! One circuit latch activated.";
-  }
-
-  updateDashboard();
-}
-
-function completeLevel() {
-  if (currentLevel === 1) {
-    gameRunning = false;
-
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-    }
-
-    gameMessage.textContent =
-      "Level 1 completed! Get ready for the Royal Jade Challenge.";
-
-    startScreen.style.display = "flex";
-    startButton.textContent = "Start Level 2";
-  } else {
-    endGame("Congratulations! You completed both levels!");
-    startButton.textContent = "Play Again";
-  }
-}
-
-function drawGame() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  drawBackground();
-  drawGate();
-  drawLevelTitle();
-  drawInstructionsOnCanvas();
-
-  gems.forEach(drawGem);
-  latches.forEach((latch, index) => drawLatch(latch, index));
-  hazards.forEach(drawHazard);
-
-  drawWind();
-  drawPlayer();
-  drawEffects();
-  drawWindInformation();
-
-  if (damageFlash > 0) {
-    ctx.fillStyle = `rgba(255,80,50,${damageFlash / 65})`;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-
-  if (invulnerabilityFrames > 0) {
-    ctx.fillStyle = "#fff";
-    ctx.font = "13px Arial";
-    ctx.textAlign = "left";
-    ctx.fillText("Protection active", 15, 82);
-  }
-}
-
-function gameLoop() {
-  if (!gameRunning) return;
-
-  animationFrame++;
-
-  updateWind();
-  updatePlayer();
-  checkHazardCollision();
-
-  if (!gameRunning) return;
-
-  updateTemperature();
-  checkGemCollection();
-  updateEffects();
-  drawGame();
-
-  requestAnimationFrame(gameLoop);
+        if (timeLeft <= 0) {
+            endGame("Time is over! Try again.");
+        }
+    }, 1000);
 }
 
 function startGame() {
-  if (currentLevel === 1 && gameEnded) {
-    score = 0;
-    lives = 3;
-  }
+    if (nextLevelReady) {
+        nextLevelReady = false;
+        lives = 3;
+        timeLeft = 60;
+        loadLevel(2);
+    } else if (gameEnded) {
+        score = 0;
+        lives = 3;
+        timeLeft = 60;
+        temperature = 20;
+        currentLevel = 1;
+        gameEnded = false;
+        loadLevel(1);
+    } else if (!gameRunning) {
+        lives = 3;
+        timeLeft = 60;
+        loadLevel(1);
+    }
 
-  if (currentLevel === 1 && gameMessage.textContent.includes("Level 1 completed")) {
-    currentLevel = 2;
-    lives = 3;
-    timeLeft = 60;
-  } else if (gameEnded) {
-    currentLevel = 1;
-    score = 0;
-    lives = 3;
-    timeLeft = 60;
-  }
+    gameEnded = false;
+    gameRunning = true;
+    heating = false;
 
-  loadLevel(currentLevel);
+    if (startScreen) {
+        startScreen.style.display = "none";
+    }
 
-  particles = [];
-  floatingTexts = [];
-
-  heating = false;
-  windActive = false;
-  windForce = 0;
-  windStrength = "Calm";
-
-  lastTimerWarning = 0;
-  animationFrame = 0;
-
-  gameRunning = true;
-  gameEnded = false;
-
-  gameMessage.textContent =
-    `Welcome to Level ${currentLevel}! Collect jade and activate both latches.`;
-
-  startScreen.style.display = "none";
-  startButton.textContent = "Start Game";
-
-  updateDashboard();
-
-  if (timerInterval) clearInterval(timerInterval);
-
-  timerInterval = setInterval(() => {
-    if (!gameRunning) return;
-
-    timeLeft--;
     updateDashboard();
-
-    if (timeLeft === 10 && lastTimerWarning !== 10) {
-      gameMessage.textContent = "Hurry up! Only 10 seconds remaining!";
-      lastTimerWarning = 10;
-    }
-
-    if (timeLeft === 5 && lastTimerWarning !== 5) {
-      gameMessage.textContent = "Final 5 seconds! Complete your mission!";
-      lastTimerWarning = 5;
-    }
-
-    if (timeLeft <= 0) {
-      timeLeft = 0;
-      updateDashboard();
-      endGame("Time is over! Try again.");
-    }
-  }, 1000);
-
-  drawGame();
-  requestAnimationFrame(gameLoop);
+    startTimer();
+    requestAnimationFrame(gameLoop);
 }
 
 function endGame(message) {
-  if (gameEnded) return;
+    if (gameEnded) return;
 
-  gameRunning = false;
-  gameEnded = true;
+    gameRunning = false;
+    gameEnded = true;
 
-  if (timerInterval) {
     clearInterval(timerInterval);
-    timerInterval = null;
-  }
 
-  gameMessage.textContent = message;
-  startScreen.style.display = "flex";
-  startButton.textContent = "Play Again";
+    if (message) {
+        gameMessage.textContent = message;
+    }
+
+    if (startButton) {
+        startButton.textContent = "Play Again";
+    }
+
+    if (startScreen) {
+        startScreen.style.display = "flex";
+    }
+
+    updateDashboard();
+}
+
+function completeLevel() {
+    if (levelCompletionTriggered) return;
+
+    levelCompletionTriggered = true;
+    gameRunning = false;
+
+    clearInterval(timerInterval);
+
+    if (currentLevel === 1) {
+        nextLevelReady = true;
+
+        gameMessage.textContent =
+            "Level 1 completed! Get ready for the Royal Jade Challenge.";
+
+        if (startButton) {
+            startButton.textContent = "Start Level 2";
+        }
+    } else {
+        gameMessage.textContent =
+            "Congratulations! You completed both levels!";
+
+        gameEnded = true;
+
+        if (startButton) {
+            startButton.textContent = "Play Again";
+        }
+    }
+
+    if (startScreen) {
+        startScreen.style.display = "flex";
+    }
+
+    updateDashboard();
+}
+
+function updateWind() {
+    const cycle = animationFrame % 600;
+
+    if (cycle >= 100 && cycle < 300) {
+        windActive = true;
+        windDirection = 1;
+
+        windForce =
+            0.9 + Math.sin(animationFrame * 0.04) * 0.45;
+
+        windStrength = "Strong →";
+    } else if (cycle >= 400 && cycle < 520) {
+        windActive = true;
+        windDirection = -1;
+
+        windForce =
+            -(0.9 + Math.sin(animationFrame * 0.04) * 0.45);
+
+        windStrength = "Strong ←";
+    } else {
+        windActive = false;
+        windForce = 0;
+        windStrength = "Calm";
+    }
+}
+
+function updatePlayer() {
+    let dx = 0;
+    let dy = 0;
+
+    if (keys["ArrowLeft"] || keys["a"]) {
+        dx -= player.speed;
+        player.direction = "left";
+    }
+
+    if (keys["ArrowRight"] || keys["d"]) {
+        dx += player.speed;
+        player.direction = "right";
+    }
+
+    if (keys["ArrowUp"] || keys["w"]) {
+        dy -= player.speed;
+    }
+
+    if (keys["ArrowDown"] || keys["s"]) {
+        dy += player.speed;
+    }
+
+    player.x += dx + windForce;
+    player.y += dy;
+
+    player.x = Math.max(25, Math.min(875, player.x));
+    player.y = Math.max(330, Math.min(465, player.y));
+
+    if (invulnerabilityFrames > 0) {
+        invulnerabilityFrames--;
+    }
+
+    if (damageFlash > 0) {
+        damageFlash--;
+    }
+}
+
+function updateTemperature() {
+    if (heating) {
+        temperature += 0.65;
+    } else {
+        temperature -= 0.25;
+    }
+
+    temperature = Math.max(0, Math.min(100, temperature));
+
+    updateDashboard();
+}
+
+function getGemPosition(gem) {
+    return {
+        x: gem.x + Math.sin(animationFrame * 0.03 + gem.phase) * 4
+            + windForce * 3,
+
+        y: gem.y + Math.sin(animationFrame * 0.06 + gem.phase) * 7
+    };
+}
+
+function checkGemCollection() {
+    gems.forEach(gem => {
+        if (gem.collected) return;
+
+        const pos = getGemPosition(gem);
+
+        const distance = Math.hypot(
+            player.x - pos.x,
+            player.y - pos.y
+        );
+
+        if (distance < 35) {
+            gem.collected = true;
+
+            const points = currentLevel === 1 ? 100 : 150;
+
+            addScore(points, pos.x, pos.y, "+" + points + " JADE");
+        }
+    });
+}
+
+function interactWithLatch() {
+    if (!gameRunning) return;
+
+    for (let i = 0; i < latches.length; i++) {
+        const latch = latches[i];
+
+        if (latch.activated) continue;
+
+        const distance = Math.hypot(
+            player.x - latch.x,
+            player.y - latch.y
+        );
+
+        if (distance < 65) {
+            if (temperature >= 70 && temperature <= 80) {
+                latch.activated = true;
+
+                const points = currentLevel === 1 ? 250 : 350;
+
+                addScore(points, latch.x, latch.y, "+" + points + " LATCH");
+
+                if (latches.every(item => item.activated)) {
+                    addScore(500, 450, 220, "+500 GATE UNLOCKED");
+                    completeLevel();
+                } else {
+                    gameMessage.textContent =
+                        "Latch activated! Find the second latch.";
+                }
+            } else if (temperature < 70) {
+                gameMessage.textContent =
+                    "Temperature too low! Hold SPACE to heat.";
+            } else {
+                gameMessage.textContent =
+                    "Temperature too high! Release SPACE to cool.";
+            }
+
+            return;
+        }
+    }
+}
+
+function takeDamage(hazard) {
+    if (invulnerabilityFrames > 0 || !gameRunning) return;
+
+    lives--;
+
+    invulnerabilityFrames = 100;
+    damageFlash = 25;
+
+    const pushDirection =
+        player.x < hazard.x ? -1 : 1;
+
+    player.x += pushDirection * 45;
+    player.y -= 12;
+
+    player.x = Math.max(25, Math.min(875, player.x));
+
+    floatingTexts.push({
+        x: player.x,
+        y: player.y - 30,
+        text: "LIFE LOST!",
+        life: 70
+    });
+
+    updateDashboard();
+
+    if (lives <= 0) {
+        endGame("No lives remaining! Try again.");
+    } else {
+        gameMessage.textContent =
+            "Careful! You collided with an obstacle.";
+    }
+}
+
+function checkHazardCollision() {
+    hazards.forEach(hazard => {
+        const distance = Math.hypot(
+            player.x - hazard.x,
+            player.y - hazard.y
+        );
+
+        if (distance < hazard.radius + 18) {
+            takeDamage(hazard);
+        }
+    });
+}
+
+// PHASE 16: MOVING COUNTERWEIGHTS
+
+function updateCounterweights() {
+    counterweights.forEach(weight => {
+        weight.x += weight.speed * weight.direction;
+
+        if (weight.x >= weight.maxX) {
+            weight.x = weight.maxX;
+            weight.direction = -1;
+        }
+
+        if (weight.x <= weight.minX) {
+            weight.x = weight.minX;
+            weight.direction = 1;
+        }
+    });
+}
+
+function checkCounterweightCollision() {
+    counterweights.forEach(weight => {
+        const bob = Math.sin(
+            animationFrame * 0.045 + weight.phase
+        ) * 5;
+
+        const weightY = weight.y + bob;
+
+        const distance = Math.hypot(
+            player.x - weight.x,
+            player.y - weightY
+        );
+
+        if (distance < weight.radius + 19) {
+            takeDamage({
+                x: weight.x,
+                y: weightY,
+                radius: weight.radius
+            });
+        }
+    });
+}
+
+function updateEffects() {
+    particles.forEach(particle => {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.life--;
+    });
+
+    particles = particles.filter(p => p.life > 0);
+
+    floatingTexts.forEach(text => {
+        text.y -= 0.7;
+        text.life--;
+    });
+
+    floatingTexts = floatingTexts.filter(t => t.life > 0);
+}
+
+function drawBackground() {
+    if (currentLevel === 1) {
+        drawTrainingBackground();
+    } else {
+        drawRoyalBackground();
+    }
+}
+
+function drawTrainingBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, 500);
+
+    sky.addColorStop(0, "#83d9ed");
+    sky.addColorStop(1, "#e8f7c9");
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 900, 500);
+
+    ctx.fillStyle = "#8bbd8b";
+    ctx.beginPath();
+    ctx.moveTo(0, 270);
+    ctx.quadraticCurveTo(200, 190, 400, 275);
+    ctx.quadraticCurveTo(650, 185, 900, 270);
+    ctx.lineTo(900, 500);
+    ctx.lineTo(0, 500);
+    ctx.fill();
+
+    ctx.fillStyle = "#6c9c68";
+    ctx.beginPath();
+    ctx.moveTo(0, 330);
+    ctx.quadraticCurveTo(300, 260, 500, 330);
+    ctx.quadraticCurveTo(700, 270, 900, 325);
+    ctx.lineTo(900, 500);
+    ctx.lineTo(0, 500);
+    ctx.fill();
+
+    ctx.fillStyle = "#d8c49a";
+    ctx.fillRect(325, 135, 250, 150);
+
+    ctx.fillStyle = "#a84d42";
+    ctx.beginPath();
+    ctx.moveTo(295, 145);
+    ctx.lineTo(450, 65);
+    ctx.lineTo(605, 145);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#f4dfa8";
+    ctx.fillRect(365, 185, 48, 100);
+    ctx.fillRect(485, 185, 48, 100);
+
+    ctx.fillStyle = "#714f38";
+    ctx.fillRect(430, 205, 40, 80);
+
+    drawTrees("#397b4a", "#72503a");
+}
+
+function drawRoyalBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, 500);
+
+    sky.addColorStop(0, "#171a45");
+    sky.addColorStop(0.6, "#494778");
+    sky.addColorStop(1, "#a17b9d");
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 900, 500);
+
+    ctx.fillStyle = "#fff1b5";
+    ctx.beginPath();
+    ctx.arc(760, 80, 35, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let i = 0; i < 35; i++) {
+        const x = (i * 137) % 900;
+        const y = (i * 61) % 230;
+
+        ctx.fillStyle = "rgba(255,255,220,0.8)";
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.fillStyle = "#35345e";
+    ctx.beginPath();
+    ctx.moveTo(0, 280);
+    ctx.quadraticCurveTo(250, 180, 450, 285);
+    ctx.quadraticCurveTo(650, 190, 900, 280);
+    ctx.lineTo(900, 500);
+    ctx.lineTo(0, 500);
+    ctx.fill();
+
+    ctx.fillStyle = "#6a557d";
+    ctx.fillRect(335, 140, 230, 145);
+
+    ctx.fillStyle = "#b48bb5";
+    ctx.beginPath();
+    ctx.moveTo(300, 150);
+    ctx.lineTo(450, 65);
+    ctx.lineTo(600, 150);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#45375e";
+    ctx.fillRect(430, 195, 40, 90);
+
+    ctx.fillStyle = "#46b6a4";
+    ctx.fillRect(80, 440, 150, 15);
+    ctx.fillRect(670, 440, 150, 15);
+
+    drawTrees("#327f79", "#4e3b52");
+}
+
+function drawTrees(leafColor, trunkColor) {
+    [55, 170, 730, 845].forEach(x => {
+        ctx.fillStyle = trunkColor;
+        ctx.fillRect(x - 6, 285, 12, 100);
+
+        ctx.fillStyle = leafColor;
+
+        ctx.beginPath();
+        ctx.arc(x, 270, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x - 18, 290, 23, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x + 18, 290, 23, 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
+
+function drawPlatforms() {
+    ctx.fillStyle = "#9b8060";
+
+    ctx.fillRect(0, 470, 900, 30);
+
+    ctx.fillStyle = "#d4b68a";
+
+    for (let x = 0; x < 900; x += 75) {
+        ctx.fillRect(x, 470, 65, 5);
+    }
+
+    ctx.fillStyle = "#806c52";
+    ctx.fillRect(0, 430, 900, 8);
+
+    ctx.fillStyle = "#c9a77c";
+
+    for (let x = 0; x < 900; x += 90) {
+        ctx.fillRect(x, 430, 80, 5);
+    }
+}
+
+function drawGate() {
+    ctx.save();
+
+    ctx.fillStyle = "#725239";
+    ctx.fillRect(410, 290, 80, 125);
+
+    ctx.fillStyle =
+        latches.length && latches.every(l => l.activated)
+            ? "#39d8a3"
+            : "#9b7342";
+
+    ctx.fillRect(420, 300, 60, 115);
+
+    ctx.fillStyle = "#f5dc86";
+    ctx.fillRect(445, 340, 10, 10);
+
+    ctx.strokeStyle = "#f4d78c";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(410, 290, 80, 125);
+
+    ctx.restore();
+}
+
+function drawGems() {
+    gems.forEach(gem => {
+        if (gem.collected) return;
+
+        const pos = getGemPosition(gem);
+
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.rotate(Math.sin(animationFrame * 0.04 + gem.phase) * 0.2);
+
+        ctx.fillStyle = "#00f0c0";
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(12, -3);
+        ctx.lineTo(7, 12);
+        ctx.lineTo(-7, 12);
+        ctx.lineTo(-12, -3);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#d2fff5";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.restore();
+    });
+}
+
+function drawLatches() {
+    latches.forEach((latch, index) => {
+        ctx.fillStyle = latch.activated ? "#26e6a0" : "#8c6845";
+
+        ctx.fillRect(latch.x - 16, latch.y - 20, 32, 38);
+
+        ctx.strokeStyle = "#f5d88c";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(latch.x - 16, latch.y - 20, 32, 38);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 12px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            latch.activated ? "ON" : "E",
+            latch.x,
+            latch.y + 4
+        );
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "11px Arial";
+        ctx.fillText("LATCH " + (index + 1), latch.x, latch.y - 28);
+    });
+}
+
+function drawHazards() {
+    hazards.forEach(hazard => {
+        ctx.fillStyle = "#315e35";
+
+        ctx.beginPath();
+        ctx.arc(
+            hazard.x,
+            hazard.y,
+            hazard.radius,
+            Math.PI,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        ctx.fillStyle = "#9acb65";
+
+        for (let i = -2; i <= 2; i++) {
+            ctx.beginPath();
+            ctx.moveTo(hazard.x + i * 9, hazard.y - 8);
+            ctx.lineTo(hazard.x + i * 9 - 5, hazard.y - 25);
+            ctx.lineTo(hazard.x + i * 9 + 5, hazard.y - 8);
+            ctx.fill();
+        }
+    });
+}
+
+// PHASE 16: DRAW MOVING COUNTERWEIGHTS
+
+function drawCounterweights() {
+    counterweights.forEach(weight => {
+        const bob = Math.sin(
+            animationFrame * 0.045 + weight.phase
+        ) * 5;
+
+        const y = weight.y + bob;
+
+        ctx.save();
+
+        // Hanging chain
+        ctx.strokeStyle = "#6d6a72";
+        ctx.lineWidth = 5;
+
+        ctx.beginPath();
+        ctx.moveTo(weight.x, 295);
+        ctx.lineTo(weight.x, y - weight.radius);
+        ctx.stroke();
+
+        // Chain links
+        ctx.strokeStyle = "#c1b9a6";
+        ctx.lineWidth = 2;
+
+        for (let cy = 300; cy < y - weight.radius; cy += 12) {
+            ctx.beginPath();
+            ctx.ellipse(weight.x, cy, 4, 6, 0, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Stone counterweight
+        const gradient = ctx.createLinearGradient(
+            weight.x - 25,
+            y - 20,
+            weight.x + 25,
+            y + 20
+        );
+
+        gradient.addColorStop(0, "#d2c9b7");
+        gradient.addColorStop(0.5, "#817d83");
+        gradient.addColorStop(1, "#484653");
+
+        ctx.fillStyle = gradient;
+
+        ctx.beginPath();
+        ctx.roundRect(
+            weight.x - weight.radius,
+            y - weight.radius,
+            weight.radius * 2,
+            weight.radius * 2,
+            7
+        );
+        ctx.fill();
+
+        ctx.strokeStyle = "#f0dba5";
+        ctx.lineWidth = 3;
+
+        ctx.strokeRect(
+            weight.x - weight.radius + 3,
+            y - weight.radius + 3,
+            weight.radius * 2 - 6,
+            weight.radius * 2 - 6
+        );
+
+        // Jade symbol
+        ctx.fillStyle = "#3be0b0";
+        ctx.beginPath();
+        ctx.arc(weight.x, y, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Movement track
+        ctx.strokeStyle = "rgba(255,255,255,0.25)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 7]);
+
+        ctx.beginPath();
+        ctx.moveTo(weight.minX, 295);
+        ctx.lineTo(weight.maxX, 295);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+
+        ctx.restore();
+    });
+}
+
+function drawPlayer() {
+    if (invulnerabilityFrames > 0 &&
+        Math.floor(animationFrame / 5) % 2 === 0) {
+        return;
+    }
+
+    ctx.save();
+
+    ctx.translate(player.x, player.y);
+
+    // Body
+    ctx.fillStyle = "#247f70";
+    ctx.fillRect(-13, -20, 26, 28);
+
+    // Clothes
+    ctx.fillStyle = "#e4c36c";
+    ctx.fillRect(-13, 2, 26, 7);
+
+    // Head
+    ctx.fillStyle = "#e8b88d";
+    ctx.beginPath();
+    ctx.arc(0, -29, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hair
+    ctx.fillStyle = "#49342d";
+    ctx.beginPath();
+    ctx.arc(0, -34, 12, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes
+    ctx.fillStyle = "#272727";
+
+    const eyeDirection = player.direction === "right" ? 4 : -4;
+
+    ctx.beginPath();
+    ctx.arc(eyeDirection, -29, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Legs
+    ctx.fillStyle = "#443b50";
+    ctx.fillRect(-10, 8, 8, 13);
+    ctx.fillRect(2, 8, 8, 13);
+
+    // Shoes
+    ctx.fillStyle = "#f1d18a";
+    ctx.fillRect(-12, 19, 11, 5);
+    ctx.fillRect(2, 19, 11, 5);
+
+    ctx.restore();
+}
+
+function drawWind() {
+    if (!windActive) return;
+
+    ctx.strokeStyle = "rgba(255,255,255,0.6)";
+    ctx.lineWidth = 2;
+
+    for (let i = 0; i < 8; i++) {
+        const x = (animationFrame * 4 + i * 120) % 900;
+        const y = 100 + i * 35;
+
+        ctx.beginPath();
+
+        if (windDirection === 1) {
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + 35, y);
+        } else {
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - 35, y);
+        }
+
+        ctx.stroke();
+    }
+}
+
+function drawEffects() {
+    floatingTexts.forEach(item => {
+        ctx.fillStyle = "#fff3a6";
+        ctx.font = "bold 16px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(item.text, item.x, item.y);
+    });
+}
+
+function drawInformation() {
+    ctx.fillStyle = "rgba(20,30,35,0.65)";
+    ctx.fillRect(15, 12, 250, 62);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 16px Arial";
+    ctx.textAlign = "left";
+
+    ctx.fillText(
+        currentLevel === 1
+            ? "IMPERIAL TRAINING TERRACE"
+            : "ROYAL JADE CHALLENGE",
+        27,
+        37
+    );
+
+    ctx.font = "13px Arial";
+    ctx.fillText("Wind: " + windStrength, 27, 58);
+
+    ctx.fillStyle = "rgba(20,30,35,0.65)";
+    ctx.fillRect(650, 12, 235, 40);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "13px Arial";
+    ctx.fillText(
+        "SPACE: Heat  |  E: Activate",
+        663,
+        37
+    );
+}
+
+function drawGame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawBackground();
+    drawPlatforms();
+    drawGate();
+    drawHazards();
+    drawCounterweights();
+    drawGems();
+    drawLatches();
+    drawWind();
+    drawPlayer();
+    drawEffects();
+    drawInformation();
+
+    if (damageFlash > 0) {
+        ctx.fillStyle = "rgba(255,50,50,0.12)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+}
+
+function gameLoop() {
+    if (!gameRunning) return;
+
+    animationFrame++;
+
+    updateWind();
+    updatePlayer();
+    updateCounterweights();
+
+    checkHazardCollision();
+    checkCounterweightCollision();
+
+    updateTemperature();
+    checkGemCollection();
+    updateEffects();
+
+    drawGame();
+
+    if (gameRunning) {
+        requestAnimationFrame(gameLoop);
+    }
 }
 
 document.addEventListener("keydown", event => {
-  keys[event.key] = true;
+    const key = event.key.toLowerCase();
 
-  if (event.code === "Space" || event.key.startsWith("Arrow")) {
-    event.preventDefault();
-  }
+    if (
+        ["arrowup", "arrowdown", "arrowleft", "arrowright", " "]
+            .includes(key)
+    ) {
+        event.preventDefault();
+    }
 
-  if (event.code === "Space") heating = true;
+    keys[event.key] = true;
+    keys[key] = true;
 
-  if (event.key.toLowerCase() === "e" && !event.repeat) {
-    interactWithLatch();
-  }
+    if (key === " ") {
+        heating = true;
+    }
+
+    if (key === "e" && !event.repeat) {
+        interactWithLatch();
+    }
 });
 
 document.addEventListener("keyup", event => {
-  keys[event.key] = false;
+    const key = event.key.toLowerCase();
 
-  if (event.code === "Space") heating = false;
+    keys[event.key] = false;
+    keys[key] = false;
+
+    if (key === " ") {
+        heating = false;
+    }
 });
 
-startButton.addEventListener("click", startGame);
+if (startButton) {
+    startButton.addEventListener("click", startGame);
+}
 
 loadLevel(1);
 updateDashboard();
