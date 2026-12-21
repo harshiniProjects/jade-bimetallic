@@ -1,7 +1,6 @@
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
-
 const $ = id => document.getElementById(id);
 
 const scoreElement = $("score");
@@ -61,6 +60,153 @@ let hazards = [];
 let counterweights = [];
 let particles = [];
 let floatingTexts = [];
+
+// PHASE 18: SOUND SYSTEM
+
+let audioContext = null;
+let soundEnabled = true;
+let musicTimer = null;
+let musicNote = 0;
+
+function initializeAudio() {
+    if (!audioContext) {
+        const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) return;
+
+        audioContext = new AudioContextClass();
+    }
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+}
+
+function playTone(frequency, duration, type = "sine", volume = 0.08) {
+    if (!soundEnabled) return;
+
+    initializeAudio();
+
+    if (!audioContext) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(
+        frequency,
+        audioContext.currentTime
+    );
+
+    gain.gain.setValueAtTime(volume, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioContext.currentTime + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+}
+
+function playGemSound() {
+    playTone(660, 0.12, "sine", 0.09);
+
+    setTimeout(() => {
+        playTone(880, 0.15, "sine", 0.07);
+    }, 90);
+}
+
+function playLatchSound() {
+    playTone(440, 0.16, "triangle", 0.08);
+
+    setTimeout(() => {
+        playTone(660, 0.2, "triangle", 0.08);
+    }, 130);
+
+    setTimeout(() => {
+        playTone(880, 0.24, "sine", 0.07);
+    }, 270);
+}
+
+function playDamageSound() {
+    playTone(180, 0.25, "sawtooth", 0.06);
+
+    setTimeout(() => {
+        playTone(110, 0.25, "triangle", 0.05);
+    }, 120);
+}
+
+function playGateSound() {
+    [523, 659, 784, 1047].forEach((frequency, index) => {
+        setTimeout(() => {
+            playTone(frequency, 0.35, "sine", 0.07);
+        }, index * 180);
+    });
+}
+
+function playLevelCompleteSound() {
+    [523, 659, 784].forEach((frequency, index) => {
+        setTimeout(() => {
+            playTone(frequency, 0.3, "triangle", 0.07);
+        }, index * 200);
+    });
+}
+
+function startBackgroundMusic() {
+    if (!soundEnabled || musicTimer) return;
+
+    initializeAudio();
+
+    const melody = [392, 494, 587, 494, 440, 523, 659, 523];
+
+    musicTimer = setInterval(() => {
+        if (!gameRunning || !soundEnabled) return;
+
+        playTone(
+            melody[musicNote % melody.length],
+            0.3,
+            "sine",
+            0.018
+        );
+
+        musicNote++;
+    }, 550);
+}
+
+function stopBackgroundMusic() {
+    if (musicTimer) {
+        clearInterval(musicTimer);
+        musicTimer = null;
+    }
+}
+
+function toggleSound() {
+    soundEnabled = !soundEnabled;
+
+    const button = $("soundButton");
+
+    if (button) {
+        button.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+    }
+
+    if (soundEnabled) {
+        initializeAudio();
+        startBackgroundMusic();
+        playTone(660, 0.15);
+    } else {
+        stopBackgroundMusic();
+    }
+}
+
+const soundButton = $("soundButton");
+
+if (soundButton) {
+    soundButton.addEventListener("click", toggleSound);
+}
 
 const levelData = {
     1: {
@@ -186,8 +332,7 @@ function createParticles(x, y, color, amount = 14) {
         const speed = 1 + Math.random() * 3;
 
         particles.push({
-            x,
-            y,
+            x, y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed - 1,
             size: 2 + Math.random() * 4,
@@ -214,10 +359,7 @@ function loadLevel(level) {
     }));
 
     hazards = data.hazards.map(hazard => ({ ...hazard }));
-
-    counterweights = data.counterweights.map(weight => ({
-        ...weight
-    }));
+    counterweights = data.counterweights.map(weight => ({ ...weight }));
 
     particles = [];
     floatingTexts = [];
@@ -263,6 +405,8 @@ function startTimer() {
 }
 
 function startGame() {
+    initializeAudio();
+
     if (nextLevelReady) {
         nextLevelReady = false;
         lives = 3;
@@ -290,6 +434,8 @@ function startGame() {
 
     updateDashboard();
     startTimer();
+    startBackgroundMusic();
+
     requestAnimationFrame(gameLoop);
 }
 
@@ -300,6 +446,7 @@ function endGame(message) {
     gameEnded = true;
 
     clearInterval(timerInterval);
+    stopBackgroundMusic();
 
     gameMessage.textContent = message;
 
@@ -316,6 +463,8 @@ function completeLevel() {
     gameRunning = false;
 
     clearInterval(timerInterval);
+    stopBackgroundMusic();
+    playGateSound();
 
     createParticles(450, 300, "#ffe77a", 55);
 
@@ -383,9 +532,7 @@ function updatePlayer() {
     player.x = Math.max(25, Math.min(875, player.x));
     player.y = Math.max(330, Math.min(465, player.y));
 
-    if (dx !== 0 || dy !== 0) {
-        walkingTime += 0.22;
-    }
+    if (dx !== 0 || dy !== 0) walkingTime += 0.22;
 
     if (invulnerabilityFrames > 0) invulnerabilityFrames--;
     if (damageFlash > 0) damageFlash--;
@@ -419,6 +566,7 @@ function checkGemCollection() {
             gem.collected = true;
 
             createParticles(pos.x, pos.y, "#38ffd0", 22);
+            playGemSound();
 
             const points = currentLevel === 1 ? 100 : 150;
             addScore(points, pos.x, pos.y, "+" + points + " JADE");
@@ -444,6 +592,7 @@ function interactWithLatch() {
                 latch.activated = true;
 
                 createParticles(latch.x, latch.y, "#ffe27a", 25);
+                playLatchSound();
 
                 const points = currentLevel === 1 ? 250 : 350;
                 addScore(points, latch.x, latch.y, "+" + points + " LATCH");
@@ -483,6 +632,7 @@ function takeDamage(hazard) {
     player.x = Math.max(25, Math.min(875, player.x));
 
     createParticles(player.x, player.y, "#ff786c", 18);
+    playDamageSound();
 
     floatingTexts.push({
         x: player.x,
@@ -557,7 +707,6 @@ function updateEffects() {
     particles.forEach(particle => {
         particle.x += particle.vx;
         particle.y += particle.vy;
-
         particle.vy += 0.035;
         particle.vx *= 0.98;
         particle.life--;
@@ -736,10 +885,8 @@ function drawGate() {
     ctx.fillRect(420, 300, 60, 115);
 
     if (unlocked) {
-        const glow = 12 + Math.sin(animationFrame * 0.12) * 5;
-
         ctx.shadowColor = "#54ffcb";
-        ctx.shadowBlur = glow;
+        ctx.shadowBlur = 12 + Math.sin(animationFrame * 0.12) * 5;
     }
 
     ctx.fillStyle = "#f5dc86";
@@ -910,9 +1057,7 @@ function drawPlayer() {
     if (
         invulnerabilityFrames > 0 &&
         Math.floor(animationFrame / 5) % 2 === 0
-    ) {
-        return;
-    }
+    ) return;
 
     ctx.save();
     ctx.translate(player.x, player.y);
@@ -944,7 +1089,6 @@ function drawPlayer() {
     ctx.fill();
 
     ctx.fillStyle = "#272727";
-
     const eyeDirection = player.direction === "right" ? 4 : -4;
 
     ctx.beginPath();
