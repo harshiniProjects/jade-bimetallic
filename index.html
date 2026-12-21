@@ -1,100 +1,877 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>G1275 - Jade Bimetallic Adventure</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jade Bimetallic Adventure</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Arial,sans-serif;
+  background:linear-gradient(135deg,#061d25,#10483e,#092c32);
+  color:white;padding:12px;min-height:100vh
+}
+.container{max-width:1000px;margin:auto}
+header{text-align:center;margin-bottom:15px}
+header h1{color:#8affce;font-size:29px;margin-bottom:7px}
+header p{color:#c8e8dc;font-size:14px}
+.hidden{display:none!important}
+
+/* MENU */
+.menu-screen{
+  min-height:75vh;display:flex;
+  align-items:center;justify-content:center;padding:15px
+}
+.menu-card{
+  width:min(490px,100%);text-align:center;
+  padding:32px 24px;position:relative;
+  border:2px solid #82ffd0;border-radius:22px;
+  background:linear-gradient(145deg,#17594c,#092b32);
+  box-shadow:0 0 35px #4bf0b055
+}
+.diamond{font-size:65px;animation:float 2s infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+.menu-card h2{color:#8affce;font-size:29px;margin:12px}
+.menu-card h3{color:#ffdb92;margin-bottom:15px}
+.menu-card p{color:#d8f5e9;line-height:1.6;margin-bottom:18px}
+.menu-btn{
+  display:block;width:100%;padding:14px;margin-top:12px;
+  border:0;border-radius:10px;font-weight:bold;
+  font-size:15px;cursor:pointer
+}
+.how-btn{background:#e5fff2;color:#164b3c}
+.start-btn{background:linear-gradient(100deg,#8affce,#27bd8b);color:#07372c}
+.menu-btn:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.instructions{
+  position:absolute;inset:9px;z-index:5;
+  background:#103e39;border:2px solid #8affce;
+  border-radius:15px;padding:20px;
+  display:flex;flex-direction:column;
+  justify-content:center;gap:10px
+}
+.instructions h3{color:#8affce;font-size:22px}
+.instructions p{font-size:14px;text-align:left;margin:0}
+.instructions button{
+  padding:12px;border:0;border-radius:8px;
+  background:#8affce;color:#07372c;font-weight:bold;
+  cursor:pointer;margin-top:8px
+}
+
+/* HUD */
+.hud{
+  display:flex;flex-wrap:wrap;justify-content:center;
+  gap:8px;margin-bottom:13px
+}
+.hud div{
+  background:#174b43;border:1px solid #62dcae;
+  padding:10px 13px;border-radius:9px;font-size:13px
+}
+.hud strong{color:#9affd1}
+
+/* GAME */
+.game-area{
+  position:relative;border:3px solid #71f0bd;
+  border-radius:14px;overflow:hidden
+}
+#gameCanvas{display:block;width:100%;height:auto}
+.result-screen{
+  position:absolute;inset:0;z-index:5;
+  background:#031c20ed;display:flex;
+  align-items:center;justify-content:center;padding:15px
+}
+.result-card{
+  width:min(440px,100%);padding:27px;
+  text-align:center;border:2px solid #8affce;
+  border-radius:17px;background:linear-gradient(145deg,#18594c,#092c32)
+}
+.result-card h2{color:#8affce;margin:12px 0}
+.result-card p{line-height:1.6;color:#d7f5e8;margin-bottom:15px}
+
+/* CONTROLLER */
+.controller{
+  background:linear-gradient(145deg,#174b42,#092d30);
+  border:1px solid #60dcae;border-radius:15px;
+  margin-top:16px;padding:17px
+}
+.controller-heading{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:10px
+}
+.controller h2{font-size:21px;color:#8affce}
+#temperatureStatus{
+  background:#255e50;border-radius:20px;
+  padding:8px 12px;font-size:12px
+}
+.temperature-display{
+  display:flex;justify-content:center;align-items:center;
+  gap:25px;margin-top:15px;padding:15px;
+  background:#092a30;border-radius:12px
+}
+.thermometer{height:105px;width:24px;position:relative}
+.track{
+  position:absolute;bottom:10px;left:5px;
+  width:14px;height:90px;border:2px solid white;
+  border-radius:10px;overflow:hidden;
+  display:flex;align-items:flex-end;background:#31525a
+}
+#thermometerFill{
+  width:100%;height:25%;
+  background:linear-gradient(to top,#42aaff,#ff735c);
+  transition:height .2s
+}
+.bulb{
+  position:absolute;bottom:0;left:0;width:24px;height:24px;
+  border:2px solid white;border-radius:50%;background:#ff735c
+}
+.temp-info{display:flex;flex-direction:column;gap:8px}
+.temp-info span{font-size:13px;color:#c4e7da}
+#temperatureValue{font-size:36px;color:#8affce}
+#targetText{color:#ffd58c}
+.slider-area{display:flex;align-items:center;gap:12px;margin-top:18px}
+.adjust-btn{
+  width:45px;height:43px;border:0;border-radius:9px;
+  background:#7af0be;color:#07382c;font-size:25px;
+  font-weight:bold;cursor:pointer
+}
+#temperatureSlider{flex:1;accent-color:#72edb9;cursor:pointer}
+.temp-labels{
+  display:flex;justify-content:space-between;
+  color:#c8e8dc;font-size:12px;margin-top:8px
+}
+.machine-panel{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:15px;margin-top:17px;
+  background:#092a30;border-radius:12px;padding:13px
+}
+.machine-panel h3{color:#9affd1;margin-bottom:8px}
+.machine-panel p{font-size:13px;color:#c5e7da;line-height:1.5}
+#stripCanvas{width:300px;max-width:48%;height:auto}
+.activate-btn{
+  width:100%;padding:14px;margin-top:15px;
+  border:0;border-radius:9px;
+  background:linear-gradient(100deg,#ffdc91,#eaa24a);
+  color:#49290d;font-size:15px;font-weight:bold;cursor:pointer
+}
+.mobile-controls{
+  display:flex;justify-content:center;gap:12px;margin:15px 0
+}
+.mobile-controls button{
+  padding:13px 20px;background:#76edbb;color:#07382b;
+  border:0;border-radius:10px;font-weight:bold;touch-action:none
+}
+footer{text-align:center;color:#b7dfd1;font-size:13px;margin:15px}
+
+@media(max-width:600px){
+  body{padding:7px}
+  header h1{font-size:22px}
+  .hud{gap:5px}
+  .hud div{padding:7px;font-size:11px}
+  .controller{padding:12px}
+  .controller h2{font-size:17px}
+  .machine-panel{flex-direction:column;text-align:center}
+  #stripCanvas{max-width:100%}
+  .menu-card{padding:25px 16px}
+  .menu-card h2{font-size:23px}
+  .mobile-controls button{padding:12px;font-size:11px}
+}
+</style>
 </head>
+
 <body>
-  <main class="game-wrapper">
-    <header>
-      <h1>💚 Jade Bimetallic Adventure</h1>
-      <p>Explore the Imperial Garden and unlock the Jade Gate!</p>
-    </header>
+<div class="container">
 
-    <section class="game-dashboard">
-      <div class="dashboard-card">
-        <span>Score</span>
-        <strong id="score">0</strong>
-      </div>
-      <div class="dashboard-card">
-        <span>High Score</span>
-        <strong id="highScore">0</strong>
-      </div>
-      <div class="dashboard-card">
-        <span>Lives</span>
-        <strong id="lives">3</strong>
-      </div>
-      <div class="dashboard-card">
-        <span>Level</span>
-        <strong id="level">1</strong>
-      </div>
-      <div class="dashboard-card">
-        <span>Time</span>
-        <strong id="timer">60</strong>
-      </div>
-    </section>
+<header>
+  <h1>💎 JADE BIMETALLIC ADVENTURE</h1>
+  <p>Control the temperature. Bend the strip. Complete the challenge!</p>
+</header>
 
-    <section class="canvas-container">
-      <canvas id="gameCanvas" width="900" height="500"></canvas>
+<!-- FRONT PAGE -->
+<section class="menu-screen" id="menuScreen">
+  <div class="menu-card">
+    <div class="diamond">💎</div>
+    <h2>JADE BIMETALLIC</h2>
+    <h3>Temperature Control Adventure</h3>
+    <p>Welcome, Explorer! Collect crystals, control temperature and complete the laboratory challenge.</p>
+    <button class="menu-btn how-btn" id="howBtn">📖 HOW TO PLAY</button>
+    <button class="menu-btn start-btn" id="startBtn">▶ START GAME</button>
 
-      <div class="start-screen" id="startScreen">
-        <div class="start-content">
-          <h2>Jade Adventure</h2>
-          <p>Activate both circuit latches to open the Jade Gate.</p>
-          <button id="startButton">Start Adventure</button>
-        </div>
-      </div>
-    </section>
+    <div class="instructions hidden" id="instructions">
+      <h3>🎮 HOW TO PLAY</h3>
+      <p>⬅️ ➡️ Move using arrow keys or A / D.</p>
+      <p>⬆️ SPACE - Jump over obstacles.</p>
+      <p>💎 Collect all 3 jade crystals.</p>
+      <p>🌡️ Adjust temperature using the controller.</p>
+      <p>⚙️ Activate the machine after meeting conditions.</p>
+      <p>🌉 Cross the bridge and reach EXIT.</p>
+      <p>❤️ Avoid hazards. You have 3 lives.</p>
+      <button id="closeHowBtn">GOT IT!</button>
+    </div>
+  </div>
+</section>
 
-    <section class="thermal-panel">
-      <h2>🌡️ Bimetallic Thermal Strip</h2>
-      <div class="temperature-row">
-        <strong id="heatValue">20°C</strong>
-        <span id="stripStatus">Strip is cooling</span>
-      </div>
-      <div class="temperature-track">
-        <div id="heatFill"></div>
-      </div>
-      <div class="temperature-labels">
-        <span>0°C</span>
-        <span>50°C</span>
-        <span>100°C</span>
-      </div>
-      <div class="strip-area">
-        <div class="strip-visual" id="bimetalStrip">
-          <span></span>
-          <span></span>
-        </div>
-      </div>
-      <p>Hold SPACE to heat the strip. Release SPACE to cool it.</p>
-    </section>
+<!-- GAME HUD -->
+<section class="hud hidden" id="gameHUD">
+  <div>⭐ Score: <strong id="score">0</strong></div>
+  <div>💎 Crystals: <strong id="gems">0/3</strong></div>
+  <div>❤️ Lives: <strong id="lives">3</strong></div>
+  <div>⏱ Time: <strong id="time">60</strong>s</div>
+  <div>🎮 Level: <strong id="level">1</strong></div>
+</section>
 
-    <section class="instructions">
-      <h2>🎮 How to Play</h2>
-      <ul>
-        <li>Use Arrow Keys or WASD to move.</li>
-        <li>Collect glowing jade gems to earn points.</li>
-        <li>Hold SPACE to heat the bimetallic strip.</li>
-        <li>Move near a circuit latch and press E to activate it.</li>
-        <li>Activate both latches to open the Jade Gate.</li>
-      </ul>
-    </section>
+<!-- GAME SCREEN -->
+<section class="game-area hidden" id="gameArea">
+  <canvas id="gameCanvas" width="900" height="500"></canvas>
+  <div class="result-screen hidden" id="resultScreen">
+    <div class="result-card">
+      <div style="font-size:55px" id="resultIcon">🎉</div>
+      <h2 id="resultTitle">LEVEL COMPLETE!</h2>
+      <p id="resultMessage"></p>
+      <button class="menu-btn start-btn" id="resultBtn">CONTINUE</button>
+    </div>
+  </div>
+</section>
 
-    <section class="latch-status">
-      <h2>⚡ Circuit Status</h2>
-      <p id="latchOneStatus">Latch 1: Inactive</p>
-      <p id="latchTwoStatus">Latch 2: Inactive</p>
-      <p id="gateStatus">Jade Gate: Locked</p>
-      <p id="gameMessage">Explore the garden!</p>
-    </section>
-<button id="soundButton">Sound: ON</button>
-    <footer>
-      <p>G1275 | Jade Bimetallic Adventure | Phase 09</p>
-    </footer>
-  </main>
+<!-- TEMPERATURE CONTROLLER -->
+<section class="controller hidden" id="gameController">
+  <div class="controller-heading">
+    <h2>🌡️ Temperature Controller</h2>
+    <span id="temperatureStatus">READY</span>
+  </div>
 
-  <script src="script.js"></script>
+  <div class="temperature-display">
+    <div class="thermometer">
+      <div class="track"><div id="thermometerFill"></div></div>
+      <div class="bulb"></div>
+    </div>
+    <div class="temp-info">
+      <span>Current Temperature</span>
+      <strong id="temperatureValue">25°C</strong>
+      <span id="targetText">Target: 55°C – 65°C</span>
+    </div>
+  </div>
+
+  <div class="slider-area">
+    <button class="adjust-btn" id="minusBtn">−</button>
+    <input type="range" id="temperatureSlider" min="0" max="100" value="25">
+    <button class="adjust-btn" id="plusBtn">+</button>
+  </div>
+
+  <div class="temp-labels">
+    <span>❄️ 0°C</span><span>50°C</span><span>🔥 100°C</span>
+  </div>
+
+  <div class="machine-panel">
+    <div>
+      <h3>⚙️ Bimetallic Strip</h3>
+      <p id="machineMessage">Adjust temperature to bend the strip.</p>
+    </div>
+    <canvas id="stripCanvas" width="300" height="100"></canvas>
+  </div>
+  <button class="activate-btn" id="activateBtn">⚙️ ACTIVATE MACHINE</button>
+</section>
+
+<section class="mobile-controls hidden" id="mobileControls">
+  <button data-action="left">◀ LEFT</button>
+  <button data-action="jump">⬆ JUMP</button>
+  <button data-action="right">RIGHT ▶</button>
+</section>
+
+<footer class="hidden" id="gameFooter">
+  Collect crystals • Adjust temperature • Activate machine • Reach EXIT
+</footer>
+
+</div>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const canvas = $("gameCanvas");
+const ctx = canvas.getContext("2d");
+const stripCanvas = $("stripCanvas");
+const stripCtx = stripCanvas.getContext("2d");
+const slider = $("temperatureSlider");
+
+let gameState="menu",level=1,score=0,lives=3,gems=0,time=60;
+let temperature=25,machineActivated=false;
+let timerCounter=0,lastTime=0,animationTime=0;
+let message="",messageTime=0,particles=[],keys={};
+let platforms=[],movingPlatforms=[],crystals=[],hazards=[];
+
+const player={
+  x:45,y:410,w:32,h:42,speed:4.2,
+  vy:0,grounded:false,invincible:0
+};
+
+const levelData={
+  1:{temp:25,target:"55°C – 65°C",name:"HEATING LABORATORY"},
+  2:{temp:80,target:"35°C – 45°C",name:"COOLING CHAMBER"}
+};
+
+/* MENU */
+$("howBtn").onclick=()=>$("instructions").classList.remove("hidden");
+$("closeHowBtn").onclick=()=>$("instructions").classList.add("hidden");
+$("startBtn").onclick=startGame;
+
+function startGame(){
+  level=1;score=0;lives=3;
+  $("menuScreen").classList.add("hidden");
+  $("gameHUD").classList.remove("hidden");
+  $("gameArea").classList.remove("hidden");
+  $("gameController").classList.remove("hidden");
+  $("mobileControls").classList.remove("hidden");
+  $("gameFooter").classList.remove("hidden");
+  $("resultScreen").classList.add("hidden");
+  setupLevel();
+  gameState="playing";
+}
+
+/* LEVEL SETUP */
+function setupLevel(){
+  gems=0;time=60;timerCounter=0;
+  machineActivated=false;temperature=levelData[level].temp;
+  particles=[];message="";messageTime=0;
+
+  player.x=45;player.y=410;player.vy=0;
+  player.grounded=false;player.invincible=0;
+
+  if(level===1){
+    /* SHORTER AND EASIER LEVEL 1 ROUTE */
+    platforms=[
+      {x:0,y:465,w:380,h:35},
+      {x:110,y:390,w:125,h:14},
+      {x:275,y:325,w:125,h:14},
+      {x:430,y:390,w:100,h:14},
+      {x:540,y:340,w:100,h:14},
+      {x:660,y:390,w:100,h:14},
+      {x:750,y:465,w:150,h:35}
+    ];
+
+    movingPlatforms=[];
+
+    crystals=[
+      {x:170,y:355,got:false},
+      {x:335,y:290,got:false},
+      {x:700,y:350,got:false}
+    ];
+
+    hazards=[
+      {x:395,y:448,w:35,h:17,min:390,max:500,speed:1.3}
+    ];
+
+  }else{
+    /* HARDER LEVEL 2 */
+    platforms=[
+      {x:0,y:465,w:210,h:35},
+      {x:270,y:400,w:80,h:13},
+      {x:410,y:330,w:75,h:13},
+      {x:570,y:390,w:75,h:13},
+      {x:750,y:465,w:150,h:35}
+    ];
+
+    movingPlatforms=[
+      {x:180,y:435,w:75,h:12,min:170,max:270,speed:1.7,dir:1},
+      {x:500,y:435,w:75,h:12,min:470,max:650,speed:2.2,dir:1}
+    ];
+
+    crystals=[
+      {x:305,y:360,got:false},
+      {x:445,y:290,got:false},
+      {x:605,y:350,got:false}
+    ];
+
+    hazards=[
+      {x:220,y:448,w:40,h:17,min:210,max:390,speed:2.5},
+      {x:395,y:448,w:45,h:17,min:370,max:560,speed:2.8},
+      {x:650,y:448,w:45,h:17,min:640,max:760,speed:3}
+    ];
+  }
+
+  slider.value=temperature;
+  updateHUD();
+  updateTemperature();
+}
+
+function updateHUD(){
+  $("score").textContent=score;
+  $("gems").textContent=gems+"/3";
+  $("lives").textContent=lives;
+  $("time").textContent=time;
+  $("level").textContent=level;
+}
+
+/* TEMPERATURE */
+function isCorrectTemperature(){
+  return level===1
+    ?temperature>=55&&temperature<=65
+    :temperature>=35&&temperature<=45;
+}
+
+function updateTemperature(){
+  $("temperatureValue").textContent=temperature+"°C";
+  $("thermometerFill").style.height=temperature+"%";
+  $("targetText").textContent="Target: "+levelData[level].target;
+
+  if(isCorrectTemperature()){
+    $("temperatureStatus").textContent="PERFECT ✓";
+  }else if(temperature<25){
+    $("temperatureStatus").textContent="TOO COLD ❄️";
+  }else if(temperature>75){
+    $("temperatureStatus").textContent="TOO HOT 🔥";
+  }else{
+    $("temperatureStatus").textContent="ADJUST TEMP";
+  }
+
+  $("machineMessage").textContent=isCorrectTemperature()
+    ?"Perfect! The bimetallic strip is ready."
+    :"Adjust temperature to reach the target range.";
+
+  drawStrip();
+}
+
+slider.oninput=()=>{
+  temperature=Number(slider.value);
+  updateTemperature();
+};
+
+$("plusBtn").onclick=()=>{
+  temperature=Math.min(100,temperature+5);
+  slider.value=temperature;
+  updateTemperature();
+};
+
+$("minusBtn").onclick=()=>{
+  temperature=Math.max(0,temperature-5);
+  slider.value=temperature;
+  updateTemperature();
+};
+
+function drawStrip(){
+  const c=stripCtx;
+  c.clearRect(0,0,300,100);
+  c.fillStyle="#123d3c";
+  c.fillRect(0,0,300,100);
+
+  const bend=(temperature-50)*0.55;
+  c.lineWidth=13;c.lineCap="round";
+  c.strokeStyle=isCorrectTemperature()?"#83ffd0":"#d9a55c";
+  c.beginPath();
+  c.moveTo(30,48);
+  c.quadraticCurveTo(150,48+bend,270,48);
+  c.stroke();
+
+  c.lineWidth=3;c.strokeStyle="#f5fff9";
+  c.beginPath();
+  c.moveTo(30,48);
+  c.quadraticCurveTo(150,48+bend,270,48);
+  c.stroke();
+
+  c.fillStyle="white";
+  c.font="12px Arial";
+  c.fillText("BIMETALLIC STRIP",96,90);
+}
+
+/* PLAYER CONTROLS */
+function jump(){
+  if(gameState==="playing"&&player.grounded){
+    player.vy=level===2?-12.7:-12;
+    player.grounded=false;
+  }
+}
+
+document.addEventListener("keydown",e=>{
+  const k=e.key.toLowerCase();
+  if(["arrowleft","arrowright","arrowup"," "].includes(k))e.preventDefault();
+  keys[k]=true;
+  if(k===" "||k==="arrowup"||k==="w")jump();
+  if(k==="e")activateMachine();
+});
+
+document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+document.querySelectorAll(".mobile-controls button").forEach(btn=>{
+  const action=btn.dataset.action;
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    if(action==="jump")jump();
+    else keys[action]=true;
+  });
+  const release=()=>keys[action]=false;
+  btn.addEventListener("pointerup",release);
+  btn.addEventListener("pointerleave",release);
+  btn.addEventListener("pointercancel",release);
+});
+
+/* MACHINE */
+$("activateBtn").onclick=activateMachine;
+
+function showMessage(text){
+  message=text;messageTime=2.4;
+}
+
+function activateMachine(){
+  if(gameState!=="playing"||machineActivated)return;
+  if(gems<3){
+    showMessage("💎 Collect all 3 crystals first!");
+    return;
+  }
+  if(!isCorrectTemperature()){
+    showMessage("🌡️ Temperature is not in target range!");
+    return;
+  }
+
+  machineActivated=true;
+  score+=50;
+  addParticles(550,405,"#8affce");
+  showMessage("⚙️ MACHINE ACTIVATED! BRIDGE OPEN!");
+  updateHUD();
+}
+
+/* PARTICLES */
+function addParticles(x,y,color){
+  for(let i=0;i<18;i++){
+    particles.push({
+      x,y,vx:(Math.random()-.5)*5,
+      vy:(Math.random()-.5)*5,life:35,color
+    });
+  }
+}
+
+function overlaps(a,b){
+  return a.x<b.x+b.w&&a.x+a.w>b.x&&
+         a.y<b.y+b.h&&a.y+a.h>b.y;
+}
+
+/* UPDATE GAME */
+function update(dt){
+  if(gameState!=="playing")return;
+
+  animationTime+=dt;
+  timerCounter+=dt;
+
+  if(timerCounter>=1){
+    time--;timerCounter-=1;updateHUD();
+  }
+
+  if(time<=0){finishGame(false);return;}
+
+  if(player.invincible>0)player.invincible-=dt;
+
+  if(keys["arrowleft"]||keys["a"]||keys["left"])player.x-=player.speed;
+  if(keys["arrowright"]||keys["d"]||keys["right"])player.x+=player.speed;
+
+  player.x=Math.max(0,Math.min(868,player.x));
+
+  const oldBottom=player.y+player.h;
+  player.vy+=0.58;
+  player.y+=player.vy;
+  player.grounded=false;
+
+  const allPlatforms=[...platforms,...movingPlatforms];
+  if(machineActivated)allPlatforms.push({x:380,y:425,w:370,h:13});
+
+  for(const p of allPlatforms){
+    const bottom=player.y+player.h;
+    if(player.vy>=0&&oldBottom<=p.y+4&&bottom>=p.y&&
+       player.x+player.w>p.x&&player.x<p.x+p.w){
+      player.y=p.y-player.h;
+      player.vy=0;
+      player.grounded=true;
+    }
+  }
+
+  if(player.y>520){loseLife();return;}
+
+  for(const p of movingPlatforms){
+    p.x+=p.speed*p.dir;
+    if(p.x>p.max||p.x<p.min)p.dir*=-1;
+  }
+
+  for(const gem of crystals){
+    if(gem.got)continue;
+    const dx=player.x+player.w/2-gem.x;
+    const dy=player.y+player.h/2-gem.y;
+
+    if(Math.hypot(dx,dy)<29){
+      gem.got=true;gems++;score+=10;
+      addParticles(gem.x,gem.y,"#70ffd0");
+      showMessage("💎 JADE CRYSTAL COLLECTED!");
+      updateHUD();
+    }
+  }
+
+  for(const h of hazards){
+    h.x+=h.speed;
+    if(h.x>h.max||h.x<h.min)h.speed*=-1;
+
+    if(player.invincible<=0&&overlaps(player,h)){
+      loseLife();return;
+    }
+  }
+
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.life--;
+  });
+  particles=particles.filter(p=>p.life>0);
+
+  if(messageTime>0)messageTime-=dt;
+
+  if(player.x+player.w>830&&player.y+player.h>385&&
+     player.y<465&&machineActivated&&gems===3){
+    if(level===1){
+      showResult(
+        "🎉 LEVEL 1 COMPLETED!",
+        "Excellent! You completed the Heating Laboratory. Get ready for the harder Cooling Chamber!",
+        "ENTER LEVEL 2","levelComplete"
+      );
+    }else{
+      showResult(
+        "🏆 ADVENTURE COMPLETED!",
+        "Amazing! You completed both Jade Bimetallic challenges!",
+        "PLAY AGAIN","won"
+      );
+    }
+  }
+}
+
+/* LIVES */
+function loseLife(){
+  if(player.invincible>0)return;
+  lives--;updateHUD();
+
+  if(lives<=0){finishGame(false);return;}
+
+  player.x=45;player.y=410;player.vy=0;
+  player.invincible=1.5;
+  showMessage("❤️ Careful! One life lost.");
+}
+
+/* RESULT SCREENS */
+function showResult(title,text,button,state){
+  gameState=state;
+  $("resultTitle").textContent=title;
+  $("resultMessage").textContent=text;
+  $("resultBtn").textContent=button;
+  $("resultScreen").classList.remove("hidden");
+}
+
+function finishGame(won){
+  showResult(
+    won?"🏆 YOU WON!":"GAME OVER!",
+    won?"You completed the Jade Bimetallic Adventure!":
+    "The challenge was difficult. Try again!",
+    "PLAY AGAIN",won?"won":"lost"
+  );
+}
+
+$("resultBtn").onclick=()=>{
+  if(gameState==="levelComplete"){
+    level=2;
+    setupLevel();
+    $("resultScreen").classList.add("hidden");
+    gameState="playing";
+  }else{
+    $("resultScreen").classList.add("hidden");
+    $("gameHUD").classList.add("hidden");
+    $("gameArea").classList.add("hidden");
+    $("gameController").classList.add("hidden");
+    $("mobileControls").classList.add("hidden");
+    $("gameFooter").classList.add("hidden");
+    $("menuScreen").classList.remove("hidden");
+    $("instructions").classList.add("hidden");
+    gameState="menu";
+  }
+};
+
+/* DRAW BACKGROUND */
+function drawBackground(){
+  const g=ctx.createLinearGradient(0,0,0,500);
+  if(level===1){
+    g.addColorStop(0,"#143e50");
+    g.addColorStop(1,"#155344");
+  }else{
+    g.addColorStop(0,"#172c50");
+    g.addColorStop(1,"#123d4a");
+  }
+
+  ctx.fillStyle=g;
+  ctx.fillRect(0,0,900,500);
+
+  for(let i=0;i<18;i++){
+    const x=(i*83+animationTime*10)%900;
+    const y=70+(i*47)%340;
+    ctx.fillStyle=level===1?"rgba(119,255,203,.10)":"rgba(132,201,255,.13)";
+    ctx.beginPath();
+    ctx.arc(x,y,3+(i%3),0,Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle="#102b35";
+  ctx.fillRect(0,465,900,35);
+}
+
+/* DRAW PLATFORMS */
+function drawPlatforms(){
+  for(const p of platforms){
+    ctx.fillStyle=level===1?"#267b65":"#3b7190";
+    ctx.fillRect(p.x,p.y,p.w,p.h);
+    ctx.fillStyle=level===1?"#85ffd0":"#9ad8ff";
+    ctx.fillRect(p.x,p.y,p.w,4);
+  }
+
+  for(const p of movingPlatforms){
+    ctx.fillStyle="#d3a7ff";
+    ctx.fillRect(p.x,p.y,p.w,p.h);
+    ctx.fillStyle="#f3ddff";
+    ctx.fillRect(p.x,p.y,p.w,3);
+  }
+
+  if(machineActivated){
+    ctx.fillStyle="#8affce";
+    ctx.fillRect(380,425,370,13);
+    ctx.fillStyle="white";
+    ctx.fillRect(380,425,370,3);
+    ctx.fillStyle="#caffeb";
+    ctx.font="bold 14px Arial";
+    ctx.fillText("BRIDGE ACTIVATED!",490,410);
+  }else{
+    ctx.strokeStyle="#e7a54b";
+    ctx.lineWidth=7;
+    ctx.beginPath();
+    ctx.moveTo(380,445);
+    ctx.quadraticCurveTo(560,485,750,445);
+    ctx.stroke();
+  }
+}
+
+/* DRAW PLAYER */
+function drawPlayer(){
+  if(player.invincible>0&&Math.floor(animationTime*12)%2===0)return;
+
+  const bob=Math.sin(animationTime*8)*2;
+  ctx.save();
+  ctx.translate(player.x,player.y+bob);
+
+  ctx.fillStyle="#46dca6";
+  ctx.fillRect(3,12,27,29);
+
+  ctx.fillStyle="#eafff4";
+  ctx.beginPath();
+  ctx.arc(16,11,12,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#174c3f";
+  ctx.fillRect(10,9,3,3);
+  ctx.fillRect(20,9,3,3);
+
+  ctx.fillStyle="#ffc47c";
+  ctx.fillRect(8,24,16,5);
+
+  ctx.fillStyle="#183f3b";
+  ctx.fillRect(4,37,10,5);
+  ctx.fillRect(19,37,10,5);
+  ctx.restore();
+}
+
+/* DRAW CRYSTALS */
+function drawCrystals(){
+  for(const gem of crystals){
+    if(gem.got)continue;
+
+    const bob=Math.sin(animationTime*4+gem.x)*4;
+    ctx.save();
+    ctx.translate(gem.x,gem.y+bob);
+    ctx.rotate(Math.PI/4);
+    ctx.shadowBlur=18;
+    ctx.shadowColor="#5effcf";
+    ctx.fillStyle="#38d9ff";
+    ctx.fillRect(-11,-11,22,22);
+    ctx.shadowBlur=0;
+    ctx.fillStyle="#baffff";
+    ctx.fillRect(-3,-11,6,22);
+    ctx.restore();
+  }
+}
+
+/* DRAW HAZARDS */
+function drawHazards(){
+  for(const h of hazards){
+    ctx.fillStyle="#ff656d";
+    ctx.fillRect(h.x,h.y,h.w,h.h);
+    ctx.fillStyle="#ffe2a8";
+    ctx.fillRect(h.x+7,h.y+4,8,5);
+    ctx.fillRect(h.x+h.w-15,h.y+4,8,5);
+  }
+}
+
+/* DRAW EXIT */
+function drawExit(){
+  ctx.fillStyle=machineActivated?"#62f5b3":"#79898b";
+  ctx.fillRect(830,385,48,80);
+  ctx.fillStyle="#133e37";
+  ctx.fillRect(839,395,30,70);
+  ctx.fillStyle="white";
+  ctx.font="bold 14px Arial";
+  ctx.fillText("EXIT",831,375);
+}
+
+/* DRAW PARTICLES */
+function drawParticles(){
+  for(const p of particles){
+    ctx.globalAlpha=p.life/35;
+    ctx.fillStyle=p.color;
+    ctx.fillRect(p.x,p.y,5,5);
+  }
+  ctx.globalAlpha=1;
+}
+
+/* DRAW GAME */
+function draw(){
+  drawBackground();
+  drawPlatforms();
+  drawCrystals();
+  drawHazards();
+  drawExit();
+  drawPlayer();
+  drawParticles();
+
+  ctx.fillStyle="white";
+  ctx.font="bold 20px Arial";
+  ctx.fillText("LEVEL "+level,20,30);
+  ctx.font="13px Arial";
+  ctx.fillText(levelData[level].name,20,51);
+
+  if(level===2){
+    ctx.fillStyle="#ffb4a7";
+    ctx.font="bold 13px Arial";
+    ctx.fillText("HARD MODE",760,30);
+  }
+
+  if(messageTime>0){
+    ctx.fillStyle="#fff0a5";
+    ctx.font="bold 17px Arial";
+    ctx.textAlign="center";
+    ctx.fillText(message,450,85);
+    ctx.textAlign="left";
+  }
+}
+
+/* GAME LOOP */
+function loop(timestamp){
+  const dt=Math.min((timestamp-lastTime)/1000||0,0.05);
+  lastTime=timestamp;
+
+  if(gameState==="playing")update(dt);
+  if(gameState!=="menu")draw();
+
+  requestAnimationFrame(loop);
+}
+
+/* INITIALIZE */
+setupLevel();
+requestAnimationFrame(loop);
+</script>
 </body>
 </html>
