@@ -78,7 +78,6 @@ canvas {
     display: block;
     width: 100%;
     height: auto;
-    background: #b8d8a0;
 }
 
 .start-screen {
@@ -89,7 +88,7 @@ canvas {
     justify-content: center;
     align-items: center;
     padding: 20px;
-    background: #102e26e8;
+    background: #102e26d9;
 }
 
 .start-screen h2 {
@@ -105,7 +104,7 @@ canvas {
 
 button {
     background: linear-gradient(135deg, #d5ef8c, #8ebd55);
-    border: none;
+    border: 2px solid #eaffc3;
     padding: 13px 30px;
     border-radius: 25px;
     font-size: 16px;
