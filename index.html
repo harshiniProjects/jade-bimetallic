@@ -1,0 +1,65 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jade Bimetallic Adventure</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="game-container">
+
+        <header class="game-header">
+            <h1>JADE BIMETALLIC</h1>
+            <p>Imperial Terrace Adventure</p>
+        </header>
+
+        <section class="game-info">
+            <div class="info-box">
+                <span>LEVEL</span>
+                <strong id="level">1</strong>
+            </div>
+
+            <div class="info-box">
+                <span>SCORE</span>
+                <strong id="score">0</strong>
+            </div>
+
+            <div class="info-box">
+                <span>LIVES</span>
+                <strong id="lives">3</strong>
+            </div>
+
+            <div class="info-box">
+                <span>TIME</span>
+                <strong id="timer">60</strong>
+            </div>
+        </section>
+
+        <section class="game-screen">
+            <canvas id="gameCanvas" width="900" height="500"></canvas>
+
+            <div class="start-screen" id="startScreen">
+                <h2>Welcome to Jade Garden</h2>
+                <p>Explore the Imperial Terrace and discover its secrets.</p>
+                <button id="startButton">START GAME</button>
+            </div>
+        </section>
+
+        <section class="instructions">
+            <h3>Game Controls</h3>
+            <p>Use Arrow Keys or W, A, S, D to move.</p>
+            <p>Collect Jade Tokens and activate the thermal latches.</p>
+        </section>
+
+        <footer>
+            <p>G1275 | Jade Bimetallic Adventure</p>
+        </footer>
+
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
