@@ -181,3 +181,17 @@ canvas {
 .info-box:hover {
     transform: translateY(-3px);
 }
+
+/* Phase 04 - Player Movement */
+
+.game-screen {
+    user-select: none;
+}
+
+canvas {
+    touch-action: none;
+}
+
+.instructions p {
+    color: #d5e8d0;
+}

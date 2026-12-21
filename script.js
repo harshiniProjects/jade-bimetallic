@@ -14,11 +14,35 @@ let timeLeft = 60;
 
 let animationFrame = 0;
 
+const keys = {};
+
 const player = {
     x: 450,
     y: 365,
+    speed: 3.5,
     walking: false
 };
+
+// Keyboard controls
+window.addEventListener("keydown", (event) => {
+    const key = event.key.toLowerCase();
+
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+        event.preventDefault();
+    }
+
+    keys[key] = true;
+});
+
+window.addEventListener("keyup", (event) => {
+    keys[event.key.toLowerCase()] = false;
+});
+
+window.addEventListener("blur", () => {
+    Object.keys(keys).forEach(key => {
+        keys[key] = false;
+    });
+});
 
 // Clouds
 function drawCloud(x, y) {
@@ -135,7 +159,7 @@ function drawBush(x, y) {
     ctx.fill();
 }
 
-// Path
+// Stone pathway
 function drawPathway() {
     ctx.fillStyle = "#b8a77b";
     ctx.fillRect(0, 405, 900, 95);
@@ -193,7 +217,7 @@ function drawPlayerShadow() {
     ctx.fill();
 }
 
-// Animated explorer character
+// Explorer character
 function drawPlayer() {
     const swing = player.walking
         ? Math.sin(animationFrame * 0.18) * 9
@@ -214,9 +238,6 @@ function drawPlayer() {
     // Backpack
     ctx.fillStyle = "#70472c";
     ctx.fillRect(-19, -23, 12, 32);
-
-    ctx.fillStyle = "#9a673a";
-    ctx.fillRect(-20, -19, 13, 7);
 
     // Legs
     ctx.strokeStyle = "#473529";
@@ -260,7 +281,7 @@ function drawPlayer() {
     ctx.roundRect(-16, -24, 32, 49, 8);
     ctx.fill();
 
-    // Shirt belt
+    // Belt
     ctx.fillStyle = "#d6b46c";
     ctx.fillRect(-15, 7, 30, 5);
 
@@ -280,8 +301,6 @@ function drawPlayer() {
     ctx.arc(0, -45, 19, Math.PI, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillRect(-18, -45, 8, 9);
-
     // Eyes
     ctx.fillStyle = "#29231d";
     ctx.beginPath();
@@ -289,14 +308,7 @@ function drawPlayer() {
     ctx.arc(7, -39, 2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Smile
-    ctx.strokeStyle = "#87533d";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, -34, 5, 0.15, Math.PI - 0.15);
-    ctx.stroke();
-
-    // Explorer hat
+    // Hat
     ctx.fillStyle = "#d2ad5e";
     ctx.beginPath();
     ctx.ellipse(0, -56, 25, 6, 0, 0, Math.PI * 2);
@@ -311,6 +323,32 @@ function drawPlayer() {
     ctx.restore();
 }
 
+// Update movement
+function updatePlayer() {
+    let dx = 0;
+    let dy = 0;
+
+    if (keys["arrowleft"] || keys["a"]) dx -= 1;
+    if (keys["arrowright"] || keys["d"]) dx += 1;
+    if (keys["arrowup"] || keys["w"]) dy -= 1;
+    if (keys["arrowdown"] || keys["s"]) dy += 1;
+
+    // Normalize diagonal movement
+    if (dx !== 0 && dy !== 0) {
+        dx *= Math.SQRT1_2;
+        dy *= Math.SQRT1_2;
+    }
+
+    player.walking = dx !== 0 || dy !== 0;
+
+    player.x += dx * player.speed;
+    player.y += dy * player.speed;
+
+    // Keep player inside canvas
+    player.x = Math.max(30, Math.min(canvas.width - 30, player.x));
+    player.y = Math.max(330, Math.min(canvas.height - 55, player.y));
+}
+
 // Title
 function drawGameTitle() {
     ctx.fillStyle = "#ffffff";
@@ -318,19 +356,18 @@ function drawGameTitle() {
     ctx.textAlign = "center";
     ctx.shadowColor = "#174735";
     ctx.shadowBlur = 5;
-
     ctx.fillText("JADE IMPERIAL GARDEN", 450, 45);
-
     ctx.shadowBlur = 0;
 }
 
-// Render
+// Main drawing
 function drawScene() {
     drawBackground();
     drawGameTitle();
     drawPlayer();
 }
 
+// HUD
 function updateHUD() {
     document.getElementById("score").textContent = score;
     document.getElementById("lives").textContent = lives;
@@ -338,22 +375,33 @@ function updateHUD() {
     document.getElementById("timer").textContent = timeLeft;
 }
 
+// Game loop
 function animate() {
+    if (!gameStarted) return;
+
     animationFrame++;
+
+    updatePlayer();
     drawScene();
+
     requestAnimationFrame(animate);
 }
 
+// Start
 function startGame() {
     if (gameStarted) return;
 
     gameStarted = true;
+
     startScreen.style.display = "none";
 
     score = 0;
     lives = 3;
     level = 1;
     timeLeft = 60;
+
+    player.x = 450;
+    player.y = 365;
 
     updateHUD();
     animate();
