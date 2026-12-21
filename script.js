@@ -30,20 +30,29 @@ let temperature = 20;
 let heating = false;
 let gameRunning = false;
 let animationFrame = 0;
-let lastTime = 0;
-let timerInterval = null;
-
-let keys = {};
 let particles = [];
 let floatingTexts = [];
+let keys = {};
 
 let gems = [];
 let collectedGems = 0;
+
+const MIN_TEMP = 70;
+const MAX_TEMP = 80;
 
 let latches = [
   { x: 240, y: 395, activated: false, number: 1 },
   { x: 660, y: 395, activated: false, number: 2 }
 ];
+
+const player = {
+  x: 450,
+  y: 420,
+  width: 32,
+  height: 45,
+  speed: 3.5,
+  walking: false
+};
 
 const gate = {
   x: 405,
@@ -52,27 +61,17 @@ const gate = {
   height: 115
 };
 
-const player = {
-  x: 450,
-  y: 420,
-  width: 32,
-  height: 45,
-  speed: 3.5,
-  walking: false,
-  direction: 1
-};
+const platforms = [
+  { x: 85, y: 350, w: 125, h: 22 },
+  { x: 245, y: 320, w: 120, h: 22 },
+  { x: 410, y: 345, w: 125, h: 22 },
+  { x: 575, y: 310, w: 120, h: 22 },
+  { x: 730, y: 350, w: 110, h: 22 }
+];
 
-function resetGems() {
-  gems = [
-    { x: 130, y: 410, collected: false },
-    { x: 285, y: 375, collected: false },
-    { x: 460, y: 420, collected: false },
-    { x: 625, y: 375, collected: false },
-    { x: 790, y: 410, collected: false }
-  ];
+let timerInterval = null;
 
-  collectedGems = 0;
-}
+// ---------------- HUD ----------------
 
 function updateHUD() {
   scoreElement.textContent = score;
@@ -100,88 +99,10 @@ function addPoints(points, x, y, message) {
   updateHUD();
 }
 
-function createParticles(x, y, amount, color) {
-  for (let i = 0; i < amount; i++) {
-    particles.push({
-      x,
-      y,
-      vx: (Math.random() - 0.5) * 4,
-      vy: (Math.random() - 0.5) * 4,
-      size: Math.random() * 4 + 2,
-      life: 35,
-      color
-    });
-  }
-}
-
-// ---------------- BACKGROUND ----------------
-
-function drawBackground() {
-  const sky = ctx.createLinearGradient(0, 0, 0, 500);
-  sky.addColorStop(0, "#72b8c4");
-  sky.addColorStop(0.55, "#b9d9b3");
-  sky.addColorStop(1, "#376f45");
-
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 900, 500);
-
-  // Sun
-  ctx.fillStyle = "#ffe69a";
-  ctx.beginPath();
-  ctx.arc(750, 75, 38, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Clouds
-  drawCloud(120, 80);
-  drawCloud(380, 65);
-  drawCloud(590, 115);
-
-  // Mountains
-  ctx.fillStyle = "#729b83";
-  ctx.beginPath();
-  ctx.moveTo(0, 250);
-  ctx.lineTo(150, 100);
-  ctx.lineTo(300, 250);
-  ctx.lineTo(450, 120);
-  ctx.lineTo(620, 250);
-  ctx.lineTo(760, 110);
-  ctx.lineTo(900, 250);
-  ctx.lineTo(900, 500);
-  ctx.lineTo(0, 500);
-  ctx.fill();
-
-  // Palace
-  drawPalace();
-
-  // Ground
-  ctx.fillStyle = "#397747";
-  ctx.fillRect(0, 300, 900, 200);
-
-  ctx.fillStyle = "#578c50";
-  ctx.fillRect(0, 310, 900, 10);
-
-  // Garden pathway
-  ctx.fillStyle = "#b9a77e";
-  ctx.beginPath();
-  ctx.moveTo(300, 500);
-  ctx.lineTo(380, 300);
-  ctx.lineTo(520, 300);
-  ctx.lineTo(600, 500);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#d7c69d";
-
-  for (let i = 0; i < 5; i++) {
-    ctx.fillRect(350 + i * 25, 350 + i * 28, 100, 5);
-  }
-
-  drawGardenTrees();
-}
+// ---------------- GARDEN BACKGROUND ----------------
 
 function drawCloud(x, y) {
   ctx.fillStyle = "rgba(255,255,255,0.75)";
-
   ctx.beginPath();
   ctx.arc(x, y, 20, 0, Math.PI * 2);
   ctx.arc(x + 25, y - 10, 25, 0, Math.PI * 2);
@@ -196,7 +117,6 @@ function drawPalace() {
   ctx.fillStyle = "#a84f3c";
   ctx.fillRect(335, 215, 230, 95);
 
-  // Palace roof
   ctx.fillStyle = "#245d43";
   ctx.beginPath();
   ctx.moveTo(285, 190);
@@ -208,13 +128,11 @@ function drawPalace() {
   ctx.fillStyle = "#d8b96a";
   ctx.fillRect(310, 185, 280, 9);
 
-  // Palace columns
   for (let x = 355; x <= 545; x += 47) {
     ctx.fillStyle = "#f2d9a1";
     ctx.fillRect(x, 220, 15, 90);
   }
 
-  // Palace windows
   ctx.fillStyle = "#183b32";
 
   for (let x = 375; x <= 520; x += 48) {
@@ -238,7 +156,6 @@ function drawGardenTrees() {
     ctx.fill();
   }
 
-  // Flowers
   for (let i = 0; i < 20; i++) {
     const x = (i * 47 + 20) % 900;
     const y = 310 + (i % 4) * 35;
@@ -250,15 +167,64 @@ function drawGardenTrees() {
   }
 }
 
-// ---------------- PLATFORMS ----------------
+function drawBackground() {
+  const sky = ctx.createLinearGradient(0, 0, 0, 500);
+  sky.addColorStop(0, "#72b8c4");
+  sky.addColorStop(0.55, "#b9d9b3");
+  sky.addColorStop(1, "#376f45");
 
-const platforms = [
-  { x: 85, y: 350, w: 125, h: 22 },
-  { x: 245, y: 320, w: 120, h: 22 },
-  { x: 410, y: 345, w: 125, h: 22 },
-  { x: 575, y: 310, w: 120, h: 22 },
-  { x: 730, y: 350, w: 110, h: 22 }
-];
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 900, 500);
+
+  ctx.fillStyle = "#ffe69a";
+  ctx.beginPath();
+  ctx.arc(750, 75, 38, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawCloud(120, 80);
+  drawCloud(380, 65);
+  drawCloud(590, 115);
+
+  ctx.fillStyle = "#729b83";
+  ctx.beginPath();
+  ctx.moveTo(0, 250);
+  ctx.lineTo(150, 100);
+  ctx.lineTo(300, 250);
+  ctx.lineTo(450, 120);
+  ctx.lineTo(620, 250);
+  ctx.lineTo(760, 110);
+  ctx.lineTo(900, 250);
+  ctx.lineTo(900, 500);
+  ctx.lineTo(0, 500);
+  ctx.fill();
+
+  drawPalace();
+
+  ctx.fillStyle = "#397747";
+  ctx.fillRect(0, 300, 900, 200);
+
+  ctx.fillStyle = "#578c50";
+  ctx.fillRect(0, 310, 900, 10);
+
+  ctx.fillStyle = "#b9a77e";
+  ctx.beginPath();
+  ctx.moveTo(300, 500);
+  ctx.lineTo(380, 300);
+  ctx.lineTo(520, 300);
+  ctx.lineTo(600, 500);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#d7c69d";
+
+  for (let i = 0; i < 5; i++) {
+    ctx.fillRect(350 + i * 25, 350 + i * 28, 100, 5);
+  }
+
+  drawGardenTrees();
+}
+
+// ---------------- PLATFORMS ----------------
 
 function drawPlatforms() {
   platforms.forEach(p => {
@@ -276,7 +242,19 @@ function drawPlatforms() {
   });
 }
 
-// ---------------- JADE GEMS ----------------
+// ---------------- GEMS ----------------
+
+function resetGems() {
+  gems = [
+    { x: 130, y: 410, collected: false },
+    { x: 285, y: 375, collected: false },
+    { x: 460, y: 420, collected: false },
+    { x: 625, y: 375, collected: false },
+    { x: 790, y: 410, collected: false }
+  ];
+
+  collectedGems = 0;
+}
 
 function drawGems() {
   gems.forEach((gem, index) => {
@@ -286,7 +264,6 @@ function drawGems() {
 
     ctx.save();
     ctx.translate(gem.x, gem.y + pulse);
-
     ctx.shadowBlur = 15;
     ctx.shadowColor = "#7affb3";
 
@@ -338,31 +315,25 @@ function drawPlayer() {
     ? Math.sin(animationFrame * 0.2) * 4
     : Math.sin(animationFrame * 0.05) * 2;
 
-  // Shadow
   ctx.fillStyle = "rgba(0,0,0,0.25)";
   ctx.beginPath();
   ctx.ellipse(0, 22, 22, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Legs
   ctx.fillStyle = "#344d38";
   ctx.fillRect(-10, 8 + walk, 8, 14);
   ctx.fillRect(3, 8 - walk, 8, 14);
 
-  // Shoes
   ctx.fillStyle = "#563b29";
   ctx.fillRect(-13, 19 + walk, 12, 6);
   ctx.fillRect(2, 19 - walk, 12, 6);
 
-  // Body
   ctx.fillStyle = "#258a54";
   ctx.fillRect(-13, -13, 26, 25);
 
-  // Backpack
   ctx.fillStyle = "#a66a36";
   ctx.fillRect(-18, -11, 7, 20);
 
-  // Arms
   ctx.strokeStyle = "#eab58b";
   ctx.lineWidth = 6;
   ctx.beginPath();
@@ -372,24 +343,20 @@ function drawPlayer() {
   ctx.lineTo(19, 4 - walk);
   ctx.stroke();
 
-  // Head
   ctx.fillStyle = "#eab58b";
   ctx.beginPath();
   ctx.arc(0, -23, 12, 0, Math.PI * 2);
   ctx.fill();
 
-  // Hair
   ctx.fillStyle = "#493024";
   ctx.beginPath();
   ctx.arc(0, -27, 12, Math.PI, Math.PI * 2);
   ctx.fill();
 
-  // Hat
   ctx.fillStyle = "#b98a3f";
   ctx.fillRect(-14, -35, 28, 5);
   ctx.fillRect(-8, -43, 16, 9);
 
-  // Eyes
   ctx.fillStyle = "#27231e";
   ctx.fillRect(-5, -24, 2, 3);
   ctx.fillRect(4, -24, 2, 3);
@@ -417,11 +384,16 @@ function drawLatches() {
 
     ctx.fillStyle = latch.activated ? "#41ef9b" : "#a87936";
     ctx.beginPath();
-    ctx.arc(0, -19, 13 + (latch.activated ? glow * 0.2 : 0), 0, Math.PI * 2);
+    ctx.arc(
+      0,
+      -19,
+      13 + (latch.activated ? glow * 0.2 : 0),
+      0,
+      Math.PI * 2
+    );
     ctx.fill();
 
     ctx.shadowBlur = 0;
-
     ctx.fillStyle = "#f7ffe8";
     ctx.beginPath();
     ctx.arc(0, -19, 4, 0, Math.PI * 2);
@@ -434,7 +406,6 @@ function drawLatches() {
 
     if (latch.activated) {
       ctx.fillStyle = "#baffd6";
-      ctx.font = "bold 12px Arial";
       ctx.fillText("ACTIVE", 0, 59);
     }
 
@@ -442,67 +413,36 @@ function drawLatches() {
   });
 }
 
-function drawGate() {
-  const allActivated = latches.every(latch => latch.activated);
-
-  ctx.save();
-
-  ctx.fillStyle = "#443c2e";
-  ctx.fillRect(gate.x, gate.y, gate.width, gate.height);
-
-  ctx.fillStyle = allActivated ? "#27c878" : "#1d6145";
-  ctx.fillRect(gate.x + 9, gate.y + 10, gate.width - 18, gate.height - 10);
-
-  ctx.strokeStyle = "#d8b96a";
-  ctx.lineWidth = 5;
-  ctx.strokeRect(gate.x, gate.y, gate.width, gate.height);
-
-  ctx.fillStyle = allActivated ? "#e1ffac" : "#9a8b5a";
-  ctx.beginPath();
-  ctx.arc(gate.x + gate.width / 2, gate.y + 55, 12, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 12px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText(allActivated ? "OPEN" : "LOCKED", 450, 250);
-
-  ctx.restore();
-}
-
 function updateLatchHUD() {
-  const first = latches[0].activated;
-  const second = latches[1].activated;
-  const allActivated = first && second;
-
   latchOneStatus.textContent =
-    "Latch 1: " + (first ? "Activated ✓" : "Inactive");
+    "Latch 1: " + (latches[0].activated ? "Activated ✓" : "Inactive");
 
   latchTwoStatus.textContent =
-    "Latch 2: " + (second ? "Activated ✓" : "Inactive");
+    "Latch 2: " + (latches[1].activated ? "Activated ✓" : "Inactive");
+
+  const unlocked = latches.every(latch => latch.activated);
 
   gateStatus.textContent =
-    "Jade Gate: " + (allActivated ? "Unlocked!" : "Locked");
+    "Jade Gate: " + (unlocked ? "Unlocked!" : "Locked");
 
-  latchOneStatus.style.color = first ? "#8affb8" : "#ffffff";
-  latchTwoStatus.style.color = second ? "#8affb8" : "#ffffff";
-  gateStatus.style.color = allActivated ? "#8affb8" : "#ffe58a";
+  latchOneStatus.style.color =
+    latches[0].activated ? "#8affb8" : "#ffffff";
+
+  latchTwoStatus.style.color =
+    latches[1].activated ? "#8affb8" : "#ffffff";
+
+  gateStatus.style.color = unlocked ? "#8affb8" : "#ffe58a";
 }
 
 function activateNearbyLatch() {
   if (!gameRunning) return;
 
-  let nearbyLatch = null;
-
-  for (const latch of latches) {
+  const nearbyLatch = latches.find(latch => {
     const dx = player.x - latch.x;
     const dy = player.y - latch.y;
 
-    if (Math.sqrt(dx * dx + dy * dy) < 65) {
-      nearbyLatch = latch;
-      break;
-    }
-  }
+    return Math.sqrt(dx * dx + dy * dy) < 65;
+  });
 
   if (!nearbyLatch) {
     gameMessage.textContent = "Move closer to a circuit latch!";
@@ -510,8 +450,17 @@ function activateNearbyLatch() {
   }
 
   if (nearbyLatch.activated) {
+    gameMessage.textContent = "This circuit is already activated!";
+    return;
+  }
+
+  // PHASE 10 TEMPERATURE CHALLENGE
+  if (temperature < MIN_TEMP || temperature > MAX_TEMP) {
     gameMessage.textContent =
-      "Circuit Latch " + nearbyLatch.number + " is already active!";
+      "Incorrect temperature! Heat the strip to 70°C–80°C.";
+
+    stripStatus.textContent = "Activation temperature required!";
+    createParticles(nearbyLatch.x, nearbyLatch.y, 8, "#ffcc65");
     return;
   }
 
@@ -521,47 +470,45 @@ function activateNearbyLatch() {
   createParticles(nearbyLatch.x, nearbyLatch.y, 25, "#65ffb0");
 
   gameMessage.textContent =
-    "Circuit Latch " + nearbyLatch.number + " activated successfully!";
+    "Excellent! Latch " + nearbyLatch.number + " activated!";
 
   updateLatchHUD();
 
   if (latches.every(latch => latch.activated)) {
-    gameMessage.textContent =
-      "Amazing! Both circuits are active. The Jade Gate is unlocked!";
     addPoints(500, 450, 270, "+500 GATE UNLOCKED!");
+
+    gameMessage.textContent =
+      "Amazing! Both circuits are active. Jade Gate unlocked!";
+
     createParticles(450, 300, 40, "#a0ffca");
   }
 }
 
-// ---------------- PLAYER MOVEMENT ----------------
+function drawGate() {
+  const unlocked = latches.every(latch => latch.activated);
 
-function updatePlayer() {
-  let dx = 0;
-  let dy = 0;
+  ctx.fillStyle = "#443c2e";
+  ctx.fillRect(gate.x, gate.y, gate.width, gate.height);
 
-  if (keys["ArrowLeft"] || keys["a"]) dx--;
-  if (keys["ArrowRight"] || keys["d"]) dx++;
-  if (keys["ArrowUp"] || keys["w"]) dy--;
-  if (keys["ArrowDown"] || keys["s"]) dy++;
+  ctx.fillStyle = unlocked ? "#27c878" : "#1d6145";
+  ctx.fillRect(gate.x + 9, gate.y + 10, gate.width - 18, gate.height - 10);
 
-  if (dx !== 0 && dy !== 0) {
-    dx *= 0.707;
-    dy *= 0.707;
-  }
+  ctx.strokeStyle = "#d8b96a";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(gate.x, gate.y, gate.width, gate.height);
 
-  player.x += dx * player.speed;
-  player.y += dy * player.speed;
+  ctx.fillStyle = unlocked ? "#e1ffac" : "#9a8b5a";
+  ctx.beginPath();
+  ctx.arc(gate.x + gate.width / 2, gate.y + 55, 12, 0, Math.PI * 2);
+  ctx.fill();
 
-  player.x = Math.max(25, Math.min(875, player.x));
-  player.y = Math.max(325, Math.min(465, player.y));
-
-  player.walking = dx !== 0 || dy !== 0;
-
-  if (dx < 0) player.direction = -1;
-  if (dx > 0) player.direction = 1;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 12px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText(unlocked ? "OPEN" : "LOCKED", 450, 250);
 }
 
-// ---------------- TEMPERATURE ----------------
+// ---------------- TEMPERATURE SYSTEM ----------------
 
 function updateTemperature() {
   if (heating) {
@@ -572,21 +519,43 @@ function updateTemperature() {
 
   temperature = Math.max(0, Math.min(100, temperature));
 
-  heatValue.textContent = Math.round(temperature) + "°C";
+  const rounded = Math.round(temperature);
+
+  heatValue.textContent = rounded + "°C";
   heatFill.style.width = temperature + "%";
 
-  if (heating) {
-    stripStatus.textContent = "Heating...";
+  if (temperature >= MIN_TEMP && temperature <= MAX_TEMP) {
+    stripStatus.textContent = "✓ Ideal temperature!";
+    stripStatus.style.color = "#8affb8";
+  } else if (temperature < MIN_TEMP) {
+    stripStatus.textContent = "Heat to reach 70°C";
+    stripStatus.style.color = "#ffe58a";
   } else {
-    stripStatus.textContent = "Cooling...";
+    stripStatus.textContent = "Too hot! Allow cooling.";
+    stripStatus.style.color = "#ff9c79";
   }
 
   const bend = (temperature - 20) * 0.12;
+
   bimetalStrip.style.transform =
     `rotate(${-5 - bend}deg) translateY(${Math.abs(bend) * 0.3}px)`;
 }
 
-// ---------------- PARTICLES AND TEXT ----------------
+// ---------------- PARTICLES ----------------
+
+function createParticles(x, y, amount, color) {
+  for (let i = 0; i < amount; i++) {
+    particles.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 4,
+      vy: (Math.random() - 0.5) * 4,
+      size: Math.random() * 4 + 2,
+      life: 35,
+      color
+    });
+  }
+}
 
 function updateEffects() {
   particles.forEach(p => {
@@ -627,7 +596,34 @@ function drawEffects() {
   ctx.globalAlpha = 1;
 }
 
+// ---------------- MOVEMENT ----------------
+
+function updatePlayer() {
+  let dx = 0;
+  let dy = 0;
+
+  if (keys["arrowleft"] || keys["a"]) dx--;
+  if (keys["arrowright"] || keys["d"]) dx++;
+  if (keys["arrowup"] || keys["w"]) dy--;
+  if (keys["arrowdown"] || keys["s"]) dy++;
+
+  if (dx && dy) {
+    dx *= 0.707;
+    dy *= 0.707;
+  }
+
+  player.x += dx * player.speed;
+  player.y += dy * player.speed;
+
+  player.x = Math.max(25, Math.min(875, player.x));
+  player.y = Math.max(325, Math.min(465, player.y));
+
+  player.walking = dx !== 0 || dy !== 0;
+}
+
 // ---------------- GAME LOOP ----------------
+
+let animationFrame = 0;
 
 function drawGame() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -640,10 +636,10 @@ function drawGame() {
   drawPlayer();
   drawEffects();
 
-  // Player interaction hint
   const nearby = latches.some(latch => {
     const dx = player.x - latch.x;
     const dy = player.y - latch.y;
+
     return Math.sqrt(dx * dx + dy * dy) < 65 && !latch.activated;
   });
 
@@ -662,7 +658,7 @@ function drawGame() {
   animationFrame++;
 }
 
-function gameLoop(timestamp) {
+function gameLoop() {
   if (!gameRunning) return;
 
   updatePlayer();
@@ -691,7 +687,7 @@ function startTimer() {
   }, 1000);
 }
 
-// ---------------- START AND RESTART ----------------
+// ---------------- GAME START ----------------
 
 function startGame() {
   score = 0;
@@ -719,17 +715,13 @@ function startGame() {
 
   heatValue.textContent = "20°C";
   heatFill.style.width = "20%";
-  stripStatus.textContent = "Cooling...";
 
-  gameMessage.textContent = "Explore the garden and activate both latches!";
+  gameMessage.textContent = "Heat the strip and activate both circuits!";
 
   startScreen.style.display = "none";
-  startButton.textContent = "Restart Adventure";
-
   gameRunning = true;
 
   startTimer();
-  drawGame();
   requestAnimationFrame(gameLoop);
 }
 
@@ -744,14 +736,11 @@ function endGame(message) {
   startButton.textContent = "Play Again";
   startScreen.style.display = "flex";
 
-  const heading = startScreen.querySelector("h2");
-  const paragraph = startScreen.querySelector("p");
-
-  heading.textContent = "Adventure Finished!";
-  paragraph.textContent = message;
+  startScreen.querySelector("h2").textContent = "Adventure Finished!";
+  startScreen.querySelector("p").textContent = message;
 }
 
-// ---------------- KEYBOARD CONTROLS ----------------
+// ---------------- KEYBOARD ----------------
 
 window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
@@ -764,9 +753,7 @@ window.addEventListener("keydown", event => {
 
   keys[key] = true;
 
-  if (key === " ") {
-    heating = true;
-  }
+  if (key === " ") heating = true;
 
   if (key === "e" && !event.repeat) {
     activateNearbyLatch();
@@ -778,9 +765,7 @@ window.addEventListener("keyup", event => {
 
   keys[key] = false;
 
-  if (key === " ") {
-    heating = false;
-  }
+  if (key === " ") heating = false;
 });
 
 window.addEventListener("blur", () => {
@@ -789,17 +774,14 @@ window.addEventListener("blur", () => {
 });
 
 startButton.addEventListener("click", () => {
-  const heading = startScreen.querySelector("h2");
-  const paragraph = startScreen.querySelector("p");
-
-  heading.textContent = "Jade Adventure";
-  paragraph.textContent =
-    "Activate both circuit latches to open the Jade Gate.";
+  startScreen.querySelector("h2").textContent = "Jade Adventure";
+  startScreen.querySelector("p").textContent =
+    "Heat the strip and activate both circuit latches.";
 
   startGame();
 });
 
-// Initial screen
+// Initial display
 updateHUD();
 updateLatchHUD();
 drawGame();
