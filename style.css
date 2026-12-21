@@ -155,3 +155,29 @@ footer {
         font-size: 13px;
     }
 }
+
+/* Phase 03 - Explorer Character */
+
+canvas {
+    image-rendering: auto;
+}
+
+.game-screen {
+    background: #a8d9db;
+}
+
+.start-screen {
+    z-index: 2;
+}
+
+.start-screen button {
+    box-shadow: 0 5px 15px #0005;
+}
+
+.info-box {
+    transition: transform 0.2s ease;
+}
+
+.info-box:hover {
+    transform: translateY(-3px);
+}
